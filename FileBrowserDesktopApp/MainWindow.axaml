@@ -5,5 +5,19 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="FileBrowserDesktopApp.MainWindow"
         Title="FileBrowserDesktopApp">
-    Welcome to Avalonia!
+	<SplitView IsPaneOpen="True"
+           DisplayMode="Inline"
+           OpenPaneLength="200">
+		<SplitView.Pane>
+			<StackPanel>
+				<Button x:Name="MainView" Content="MainView" Click="OnMainFrameClick"/>
+				<Button x:Name="SecondView" Content="SecondView"  Click="OnSecondFrameClick" />
+				
+			</StackPanel>
+		</SplitView.Pane>
+
+		<Grid>
+		<ContentControl x:Name="ContentHost"/>	
+		</Grid>
+	</SplitView>
 </Window>
