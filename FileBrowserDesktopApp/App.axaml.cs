@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using FileBrowserDesktopApp.Services;
+using FileBrowserDesktopApp.Services.Impl;
+using FileBrowserDesktopApp.Services.Impl.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 
@@ -17,14 +20,36 @@ namespace FileBrowserDesktopApp
         public override void OnFrameworkInitializationCompleted()
         {
             var services = new ServiceCollection();
-            services.AddTransient<MainWindow>();
+            services.AddSingleton<Application>(this);
+            services.AddSingleton<IFileBrowserService, FileBrowserService>();
+            services.AddSingleton<MainWindow>();
+            services.AddSingleton<MainViewTools>();
+            services.AddSingleton<MainView>();
+            services.AddSingleton<SecondView>();
+            
+
+            if (OperatingSystem.IsWindows())
+            {
+                services.AddSingleton<IThemeSrvice, WindowsThemeService>();
+            }
             Services = services.BuildServiceProvider();
+
+            ActualThemeVariantChanged += (s, e) =>
+            {
+                UpdateTheme();
+            };
+
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
                 desktop.MainWindow = Services.GetRequiredService<MainWindow>();
             }
-
+            UpdateTheme();
             base.OnFrameworkInitializationCompleted();
+        }
+
+        private void UpdateTheme() {
+            var themeService = Services.GetRequiredService<IThemeSrvice>();
+            themeService.UpdateTheamPalet(this);
         }
     }
 }

@@ -4,9 +4,9 @@ using Avalonia.Markup.Xaml;
 
 namespace FileBrowserDesktopApp;
 
-public partial class MainView : UserControl
+public partial class MainViewTools : UserControl
 {
-    public MainView()
+    public MainViewTools()
     {
         InitializeComponent();
     }

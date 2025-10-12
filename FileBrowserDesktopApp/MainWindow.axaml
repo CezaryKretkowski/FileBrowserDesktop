@@ -5,19 +5,43 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="FileBrowserDesktopApp.MainWindow"
         Title="FileBrowserDesktopApp">
-	<SplitView IsPaneOpen="True"
-           DisplayMode="Inline"
-           OpenPaneLength="200">
-		<SplitView.Pane>
-			<StackPanel>
-				<Button x:Name="MainView" Content="MainView" Click="OnMainFrameClick"/>
-				<Button x:Name="SecondView" Content="SecondView"  Click="OnSecondFrameClick" />
-				
-			</StackPanel>
-		</SplitView.Pane>
 
-		<Grid>
-		<ContentControl x:Name="ContentHost"/>	
-		</Grid>
-	</SplitView>
+
+
+	<DockPanel LastChildFill="True">
+		<Border DockPanel.Dock="Top">
+			<StackPanel Orientation="Vertical" Background="{DynamicResource PrimaryBackground}">
+				<StackPanel Orientation="Horizontal">
+					<TextBlock Text="File Browser" FontSize="20" HorizontalAlignment="Left" Margin="10"/>
+					<ContentControl  x:Name="ToolHost"/>
+				</StackPanel>
+				<Separator Height="2" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Margin="0"/>
+			</StackPanel>
+		</Border>
+		<Border>
+			<Grid x:Name="MainGrid">
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition MinWidth="150" MaxWidth="300" />
+					<ColumnDefinition Width="2"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+				<Border Grid.Column="0" Margin="0">
+					<StackPanel Background="{DynamicResource PrimaryBackground}">
+						<TreeView SelectionChanged="TreeView_SelectionChanged">
+							<TreeViewItem Header="Files">
+								<TreeViewItem Header="Folder"></TreeViewItem>
+							</TreeViewItem>
+							<TreeViewItem Header="Settings"/>
+
+						</TreeView>
+					</StackPanel>
+				</Border>
+
+
+				<GridSplitter Grid.Column="1" MinWidth="2" Margin="0" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" ResizeDirection="Columns"/>
+
+				<ContentControl Grid.Column="2" x:Name="ContentHost"/>
+			</Grid>
+		</Border>
+	</DockPanel>
 </Window>

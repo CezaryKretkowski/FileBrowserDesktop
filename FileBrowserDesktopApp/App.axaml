@@ -5,6 +5,13 @@
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.Styles>
-        <FluentTheme />
+		<FluentTheme />
     </Application.Styles>
+
+	<Application.Resources>
+		<SolidColorBrush x:Key="PrimaryBackground" Color="White"/>
+		<SolidColorBrush x:Key="PrimaryText" Color="Black"/>
+		<SolidColorBrush x:Key="ButtonBackground" Color="#F0F0F0"/>
+		<SolidColorBrush x:Key="ButtonText" Color="Black"/>
+	</Application.Resources>
 </Application>

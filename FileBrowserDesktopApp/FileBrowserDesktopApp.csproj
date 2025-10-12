@@ -22,11 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Services\Impl\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Views\SecondView.axaml.cs">
+    <Compile Update="Views\SecondView\SecondView.axaml.cs">
       <DependentUpon>SecondView.axaml</DependentUpon>
     </Compile>
   </ItemGroup>
