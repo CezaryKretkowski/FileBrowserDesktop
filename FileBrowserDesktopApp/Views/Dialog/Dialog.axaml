@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        x:Class="FileBrowserDesktopApp.Dialog"
+        Title="Dialog"
+        SizeToContent="WidthAndHeight">
+    <StackPanel Background="{DynamicResource PrimaryBackground}"  Orientation="Vertical">
+        <ContentControl  x:Name="View"/>
+		<StackPanel HorizontalAlignment="Right" Orientation="Horizontal" MinWidth="100">
+            <Button>Ok</Button>
+            <Button>Cancel</Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

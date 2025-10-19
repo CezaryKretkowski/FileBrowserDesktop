@@ -22,15 +22,19 @@ namespace FileBrowserDesktopApp
             var services = new ServiceCollection();
             services.AddSingleton<Application>(this);
             services.AddSingleton<IFileBrowserService, FileBrowserService>();
+            services.AddSingleton<IDialogManager, DialogManager>();
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainViewTools>();
             services.AddSingleton<MainView>();
+            services.AddSingleton<SettingsView>();
+            services.AddSingleton<SettingsToolView>();
             services.AddSingleton<SecondView>();
-            
+            services.AddTransient<Dialog>();
 
             if (OperatingSystem.IsWindows())
             {
                 services.AddSingleton<IThemeSrvice, WindowsThemeService>();
+                services.AddSingleton<ISecurityService, WindowsSecurityService>();
             }
             Services = services.BuildServiceProvider();
 

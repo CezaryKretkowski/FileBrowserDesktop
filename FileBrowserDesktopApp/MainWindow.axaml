@@ -1,10 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="FileBrowserDesktopApp.MainWindow"
-        Title="FileBrowserDesktopApp">
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:vm="clr-namespace:FileBrowserDesktopApp.Model.UIModel"
+		xmlns:local="clr-namespace:FileBrowserDesktopApp"
+		mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+		x:Class="FileBrowserDesktopApp.MainWindow"
+		x:DataType="local:MainWindow"
+		Title="FileBrowserDesktopApp">
 
 
 
@@ -13,9 +16,10 @@
 			<StackPanel Orientation="Vertical" Background="{DynamicResource PrimaryBackground}">
 				<StackPanel Orientation="Horizontal">
 					<TextBlock Text="File Browser" FontSize="20" HorizontalAlignment="Left" Margin="10"/>
+					<Button Click="Refreash">Refreash test</Button>
 					<ContentControl  x:Name="ToolHost"/>
 				</StackPanel>
-				<Separator Height="2" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Margin="0"/>
+				<Separator Height="2" Background="{DynamicResource Spliter}" Margin="0"/>
 			</StackPanel>
 		</Border>
 		<Border>
@@ -27,18 +31,24 @@
 				</Grid.ColumnDefinitions>
 				<Border Grid.Column="0" Margin="0">
 					<StackPanel Background="{DynamicResource PrimaryBackground}">
-						<TreeView SelectionChanged="TreeView_SelectionChanged">
-							<TreeViewItem Header="Files">
-								<TreeViewItem Header="Folder"></TreeViewItem>
-							</TreeViewItem>
-							<TreeViewItem Header="Settings"/>
-
+						<TreeView
+						ItemsSource="{Binding Nodes}"
+						SelectedItem="{Binding CurrentNode}">
+							<TreeView.ItemTemplate>
+								<TreeDataTemplate
+								x:DataType="vm:MenuNode"
+								ItemsSource="{Binding SubNodes}">
+									<Border HorizontalAlignment="Left" >
+										<TextBlock Text="{Binding Title}" />
+									</Border>
+								</TreeDataTemplate>
+							</TreeView.ItemTemplate>
 						</TreeView>
 					</StackPanel>
 				</Border>
 
 
-				<GridSplitter Grid.Column="1" MinWidth="2" Margin="0" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" ResizeDirection="Columns"/>
+				<GridSplitter Grid.Column="1" MinWidth="2" Margin="0" Background="{DynamicResource Spliter}" ResizeDirection="Columns"/>
 
 				<ContentControl Grid.Column="2" x:Name="ContentHost"/>
 			</Grid>
