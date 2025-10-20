@@ -1,14 +1,65 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="FileBrowserDesktopApp.SettingsView">
-    <Grid Background="{DynamicResource PrimaryBackground}">
-    <TextBlock Text="Settings" 
-               HorizontalAlignment="Center" 
-               VerticalAlignment="Center"
-               Foreground="{DynamicResource PrimaryText}"
-               FontSize="24"/>
-	 </Grid>
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+			 xmlns:local="clr-namespace:FileBrowserDesktopApp"
+			 x:Class="FileBrowserDesktopApp.SettingsView"
+			 x:DataType="local:SettingsView">
+	<Border Background="{DynamicResource PrimaryBackground}" MinWidth="600">
+		<ScrollViewer>
+			<StackPanel Orientation="Vertical" >
+				<TextBlock Margin="10,10,0,0" Foreground="{DynamicResource PrimaryText}" FontWeight="Bold">Base Settings</TextBlock>
+				<Border Margin="30,20,30,0" >
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch" Margin="10">
+						<TextBlock  Text="Server Url" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
+						<TextBox Text="{Binding ServerUrl}" Background="{DynamicResource PrimaryBackground}" Watermark="https//.." />
+					</StackPanel>
+				</Border>
+				<Border Margin="30,0,30,0" >
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch" Margin="10">
+						<TextBlock Text="Login" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
+						<TextBox Text="{Binding UserName}" Background="{DynamicResource PrimaryBackground}" Watermark="Enter your login" />
+					</StackPanel>
+				</Border>
+				<Border Margin="30,0,30,0" >
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch" Margin="10">
+						<TextBlock Text="Password" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,5"/>
+						<TextBox PasswordChar="*" Text="{Binding Password}" Background="{DynamicResource PrimaryBackground}" Watermark="Enter your password" />
+					</StackPanel>
+				</Border>
+				<Border Margin="30,0,30,0" >
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch" Margin="10">
+						<CheckBox IsChecked="{Binding RememberMe}">RememberMe</CheckBox>
+					</StackPanel>
+				</Border>
+				<TextBlock Margin="10,20,0,0" Foreground="{DynamicResource PrimaryText}" FontWeight="Bold">Additional Headers</TextBlock>
+				<Border Margin="30,20,30,0" >
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch">
+						<StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+							<Button x:Name="Add" IsEnabled="True"  Click="AddHeader" >Add</Button>
+							<Button x:Name="Delete" IsEnabled="False" Click="DeleteHeader" >Delete</Button>
+						</StackPanel>
+						<DataGrid ItemsSource="{Binding AdditionalHeaders}"
+								  GridLinesVisibility="All"
+								  x:Name="HeadersDataGrid" 
+								  CanUserSortColumns="False"
+								  CanUserResizeColumns="False"
+								  CanUserReorderColumns="True"
+							      SelectionChanged="DataGrid_SelectionChanged"
+								  Background="{DynamicResource PrimaryBackground}"
+								  BorderThickness="1" BorderBrush="{DynamicResource Spliter}">
+							<DataGrid.Columns>
+								<DataGridTextColumn Header="Header" 
+													Binding="{Binding Key}"/>
+								<DataGridTextColumn Header="Value" 
+													Binding="{Binding Value}" />
+							</DataGrid.Columns>
+						</DataGrid>
+					</StackPanel>
+				</Border>
+			</StackPanel>
+
+		</ScrollViewer>
+	</Border>
 </UserControl>

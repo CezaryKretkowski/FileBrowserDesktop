@@ -16,7 +16,7 @@
 			<StackPanel Orientation="Vertical" Background="{DynamicResource PrimaryBackground}">
 				<StackPanel Orientation="Horizontal">
 					<TextBlock Text="File Browser" FontSize="20" HorizontalAlignment="Left" Margin="10"/>
-					<Button Click="Refreash">Refreash test</Button>
+					<Button Click="Button_Click">Refreash test</Button>
 					<ContentControl  x:Name="ToolHost"/>
 				</StackPanel>
 				<Separator Height="2" Background="{DynamicResource Spliter}" Margin="0"/>

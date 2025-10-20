@@ -6,6 +6,7 @@
 
     <Application.Styles>
 		<FluentTheme />
+		 <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
     </Application.Styles>
 
 	<Application.Resources>
@@ -15,4 +16,5 @@
 		<SolidColorBrush x:Key="ButtonText" Color="Black"/>
 		<SolidColorBrush x:Key="Spliter" Color="#2b2b2b"/>
 	</Application.Resources>
+
 </Application>

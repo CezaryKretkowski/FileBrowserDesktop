@@ -38,6 +38,9 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
             application.Resources["PrimaryText"] = new SolidColorBrush(Colors.White);
             application.Resources["ButtonBackground"] = new SolidColorBrush(Color.Parse("#2D2D2D"));
             application.Resources["ButtonText"] = new SolidColorBrush(Colors.White);
+            application.Resources["Spliter"] = new SolidColorBrush(Color.Parse("#2b2b2b"));
+
+
         }
 
         private void SetLightTheme(Application application)
@@ -46,6 +49,7 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
             application.Resources["PrimaryText"] = new SolidColorBrush(Colors.Black);
             application.Resources["ButtonBackground"] = new SolidColorBrush(Color.Parse("#E0E0E0"));
             application.Resources["ButtonText"] = new SolidColorBrush(Colors.Black);
+            application.Resources["Spliter"] = new SolidColorBrush(Color.Parse("#d6d6d6"));
         }
     }
 }

@@ -23,7 +23,7 @@ namespace FileBrowserDesktopApp
         private readonly ISecurityService _securityService;
         private readonly IDialogManager _dialogManager;
         private ObservableCollection<MenuNode> _nodes;
-        private ObservableCollection<MenuNode> _staticNodes = new ObservableCollection<MenuNode> { 
+        private ObservableCollection<MenuNode> _staticNodes = new ObservableCollection<MenuNode> {
             new MenuNode("Settings"),
         };
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
@@ -35,7 +35,7 @@ namespace FileBrowserDesktopApp
             get => _currentNode; set
             {
                 _currentNode = value;
-                Console.WriteLine($"CurrentNode changed to: {_currentNode?.Title}");
+                OnCurrentItemChanged();
             }
         }
         public MainWindow()
@@ -60,9 +60,15 @@ namespace FileBrowserDesktopApp
                 })
             };
             this.DataContext = this;
-            
+
         }
 
+        protected override async void OnOpened(EventArgs e)
+        {
+            base.OnOpened(e);
+            await Refreash();
+
+        }
         private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
         {
             var totalWidth = this.Bounds.Width;
@@ -76,31 +82,50 @@ namespace FileBrowserDesktopApp
 
         private void OnMainFrameClick()
         {
-            ContentHost.Content = _views["MainView"];
-            ToolHost.Content = _views["MainView"].ToolBar;
+            
         }
 
+        public void OnCurrentItemChanged() {
+            if (_currentNode?.Title == "Settings")
+            {
+                ContentHost.Content = _views["Settings"];
+                ToolHost.Content = _views["Settings"].ToolBar;
+            }
+            else { 
+                ContentHost.Content = _views["MainView"];
+                ToolHost.Content = _views["MainView"].ToolBar;
+            }
+        }
         private void OnSecondFrameClick()
         {
             ContentHost.Content = _views["SecondView"];
             ToolHost.Content = _views["SecondView"].ToolBar;
         }
 
-        private void TreeView_SelectionChanged(object? sender, Avalonia.Controls.SelectionChangedEventArgs e)
+        private async Task Refreash()
         {
-
+            if (!_securityService.IsSettingsFileExists())
+            {
+                try
+                {
+                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", null, null, "Save");
+                }
+                catch (Exception ex)
+                {
+                    //TODO: Log Exception
+                }
+            }
         }
-
-        private async void Refreash(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        private async void Button_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
-
-           await _dialogManager.ShowDialog(_views["Settings"], "Settings");
+            await Refreash();
         }
-
         #region INotifyPropertyChanged Implementation
         public new event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged(string propertyName)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+
         #endregion
     }
 }

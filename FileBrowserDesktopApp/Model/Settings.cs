@@ -8,11 +8,11 @@ namespace FileBrowserDesktopApp.Model
 {
     public class Settings
     {
-        public string ServerUrl { get; set; } = "http://";
+        public string ServerUrl { get; set; } = string.Empty;
         public string UserName { get; set; } = "admin";
         public string Password { get; set; } = "";
         public bool RememberMe { get; set; } = false;
-        public Dictionary<string,string> AdditionalHeaders { get; set; } = new Dictionary<string, string>();
+        public List<AdditionalHeader> AdditionalHeaders { get; set; } = new List<AdditionalHeader>();
 
     }
 }

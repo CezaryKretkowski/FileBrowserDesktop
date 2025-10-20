@@ -1,15 +1,32 @@
 <Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        x:Class="FileBrowserDesktopApp.Dialog"
-        Title="Dialog"
-        SizeToContent="WidthAndHeight">
-    <StackPanel Background="{DynamicResource PrimaryBackground}"  Orientation="Vertical">
-        <ContentControl  x:Name="View"/>
-		<StackPanel HorizontalAlignment="Right" Orientation="Horizontal" MinWidth="100">
-            <Button>Ok</Button>
-            <Button>Cancel</Button>
-        </StackPanel>
-    </StackPanel>
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		x:Class="FileBrowserDesktopApp.Dialog"
+		Title="Dialog"
+		CanResize="False"
+		SystemDecorations="None"
+		WindowStartupLocation="CenterOwner"
+		SizeToContent="WidthAndHeight"
+		Background="{DynamicResource PrimaryBackground}"
+		ExtendClientAreaToDecorationsHint="True"
+		>
+
+	<Border CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Spliter}">
+		<StackPanel    Orientation="Vertical">
+			<Border Background="{DynamicResource PrimaryBackground}" PointerPressed="Border_PointerPressed"  HorizontalAlignment="Stretch">
+				<TextBlock Margin="5" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"></TextBlock>
+			</Border>
+			<Separator Height="2" Background="{DynamicResource Spliter}" Margin="0"/>
+			<StackPanel Margin="5">
+				<ContentControl  x:Name="View"/>
+				<Grid Margin="0,15,0,0"  MinWidth="200" ColumnDefinitions="*">
+					<UniformGrid Columns="2" HorizontalAlignment="Right">
+						<Button HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="OkButton" Content="Ok" Click="OnOk" />
+						<Button HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="CancelButton" Content="Cancel" Click="OnCancel" />
+					</UniformGrid>
+				</Grid>
+			</StackPanel>
+		</StackPanel>
+	</Border>
 </Window>
