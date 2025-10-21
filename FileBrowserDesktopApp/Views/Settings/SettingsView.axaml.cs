@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 using FileBrowserDesktopApp.Model;
@@ -9,12 +10,13 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
 
-public partial class SettingsView : UserControl, IView
+public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
 {
     private object? _toolBar;
     private readonly ISecurityService _securityService;
@@ -25,19 +27,35 @@ public partial class SettingsView : UserControl, IView
     public bool RememberMe { get => _settings.RememberMe; set => _settings.RememberMe = value; }
     public ObservableCollection<AdditionalHeader> AdditionalHeaders { get; set; }
 
-    private readonly Settings _settings;
+    private Settings _settings;
+    public Settings Settings
+    {
+        get => _settings;
+        set
+        {
+            _settings = value;
+            OnPropertyChanged(nameof(ServerUrl));
+            OnPropertyChanged(nameof(UserName));
+            OnPropertyChanged(nameof(Password));
+            OnPropertyChanged(nameof(RememberMe));
+            OnPropertyChanged(nameof(AdditionalHeaders));
+        }
+    }
     public SettingsView()
     {
         InitializeComponent();
         _toolBar = App.Services.GetRequiredService<SettingsToolView>();
         _securityService = App.Services.GetRequiredService<ISecurityService>();
-        _settings = _securityService.IsSettingsFileExists() ? _securityService.LoadSettings() : new Settings();
+        _settings = new Settings();
         _dialogManager = App.Services.GetRequiredService<IDialogManager>();
         AdditionalHeaders = new ObservableCollection<AdditionalHeader>(_settings.AdditionalHeaders);
         ((SettingsToolView)_toolBar).OnSave = SaveSettings;
         DataContext = this;
     }
-    private async Task<bool> Validate() {
+
+
+    private async Task<bool> Validate()
+    {
         var stringBuilder = new System.Text.StringBuilder();
         if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value)))
             stringBuilder.AppendLine("All header fields must be filled.");
@@ -47,14 +65,14 @@ public partial class SettingsView : UserControl, IView
         if (stringBuilder.Length == 0)
             return true;
 
-        await _dialogManager.ShowMessageBox(stringBuilder.ToString(),InformationType.Error);
+        await _dialogManager.ShowMessageBox(stringBuilder.ToString(), InformationType.Error);
         return false;
 
     }
     public async Task<bool> SaveSettings()
     {
         var isValid = await Validate();
-        if(!isValid)
+        if (!isValid)
             return false;
         _settings.AdditionalHeaders = new List<AdditionalHeader>(AdditionalHeaders);
         _securityService.SaveSettings(_settings);
@@ -73,18 +91,20 @@ public partial class SettingsView : UserControl, IView
 
     private async void AddHeader(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value))) {
-            await _dialogManager.ShowMessageBox("Please fill in all existing header fields before adding a new one.",InformationType.Error);
+        if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value)))
+        {
+            await _dialogManager.ShowMessageBox("Please fill in all existing header fields before adding a new one.", InformationType.Error);
             return;
         }
         if (AdditionalHeaders.Count < 5)
         {
             AdditionalHeaders.Add(new AdditionalHeader() { Key = "", Value = "" });
         }
-        if (AdditionalHeaders.Count == 5) {
+        if (AdditionalHeaders.Count == 5)
+        {
             this.Add.IsEnabled = false;
         }
-       
+
     }
 
     private void DataGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -107,4 +127,12 @@ public partial class SettingsView : UserControl, IView
             this.Add.IsEnabled = true;
         }
     }
+
+    #region INotifyPropertyChanged Implementation
+    public new event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged(string propertyName)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+
+    #endregion
 }

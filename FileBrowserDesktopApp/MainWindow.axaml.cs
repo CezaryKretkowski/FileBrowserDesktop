@@ -77,11 +77,12 @@ namespace FileBrowserDesktopApp
 
             base.OnOpened(e);
             try
-            {
+            {   var settingsView = (SettingsView)_views["Settings"];
                 if (_securityService.IsSettingsFileExists())
                 {
-                    _securityService.LoadSettings();
+                    settingsView.Settings =_securityService.LoadSettings();
                 }
+
                 await Refreash();
             }
             catch(Exception ex)
