@@ -9,6 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
 
@@ -16,6 +18,7 @@ public partial class SettingsView : UserControl, IView
 {
     private object? _toolBar;
     private readonly ISecurityService _securityService;
+    private readonly IDialogManager _dialogManager;
     public string ServerUrl { get => _settings.ServerUrl; set => _settings.ServerUrl = value; }
     public string UserName { get => _settings.UserName; set => _settings.UserName = value; }
     public string Password { get => _settings.Password; set => _settings.Password = value; }
@@ -29,16 +32,34 @@ public partial class SettingsView : UserControl, IView
         _toolBar = App.Services.GetRequiredService<SettingsToolView>();
         _securityService = App.Services.GetRequiredService<ISecurityService>();
         _settings = _securityService.IsSettingsFileExists() ? _securityService.LoadSettings() : new Settings();
-
+        _dialogManager = App.Services.GetRequiredService<IDialogManager>();
         AdditionalHeaders = new ObservableCollection<AdditionalHeader>(_settings.AdditionalHeaders);
-
+        ((SettingsToolView)_toolBar).OnSave = SaveSettings;
         DataContext = this;
     }
-    public void SaveSettings()
+    private async Task<bool> Validate() {
+        var stringBuilder = new System.Text.StringBuilder();
+        if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value)))
+            stringBuilder.AppendLine("All header fields must be filled.");
+        if (string.IsNullOrEmpty(ServerUrl) || string.IsNullOrEmpty(UserName) || string.IsNullOrEmpty(Password))
+            stringBuilder.AppendLine("Server URL, Username and Password cannot be empty.");
+
+        if (stringBuilder.Length == 0)
+            return true;
+
+        await _dialogManager.ShowMessageBox(stringBuilder.ToString(),InformationType.Error);
+        return false;
+
+    }
+    public async Task<bool> SaveSettings()
     {
+        var isValid = await Validate();
+        if(!isValid)
+            return false;
         _settings.AdditionalHeaders = new List<AdditionalHeader>(AdditionalHeaders);
         _securityService.SaveSettings(_settings);
-        //TODO do zrobienia validcaj psutych headerow
+        return true;
+
     }
     public object? ToolBar => _toolBar;
 
@@ -50,9 +71,12 @@ public partial class SettingsView : UserControl, IView
 
     }
 
-    private void AddHeader(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void AddHeader(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-
+        if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value))) {
+            await _dialogManager.ShowMessageBox("Please fill in all existing header fields before adding a new one.",InformationType.Error);
+            return;
+        }
         if (AdditionalHeaders.Count < 5)
         {
             AdditionalHeaders.Add(new AdditionalHeader() { Key = "", Value = "" });

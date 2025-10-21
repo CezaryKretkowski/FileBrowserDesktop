@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using FileBrowserDesktopApp.Services;
 using FileBrowserDesktopApp.Views;
@@ -108,11 +109,14 @@ namespace FileBrowserDesktopApp
             {
                 try
                 {
-                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", null, null, "Save");
+                    var settingsView = (SettingsView)_views["Settings"];
+                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", async (x) => { 
+                        
+                        x.PreventClose = !await settingsView.SaveSettings(); }, null, "Save");
                 }
                 catch (Exception ex)
                 {
-                    //TODO: Log Exception
+                    await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
                 }
             }
         }

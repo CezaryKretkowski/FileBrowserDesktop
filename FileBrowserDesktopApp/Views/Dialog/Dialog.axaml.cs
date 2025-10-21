@@ -1,29 +1,60 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Services;
 using System;
+using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
 
 public partial class Dialog : Window
 {
-    public Action? OnOkAction { get; set; }
-    public Action? OnCancelAction { get; set; }
+    private bool _isMassgeBox = false;
+    public bool PreventClose { get; set; } = false;
+    public bool IsMassgeBox { get => _isMassgeBox; set { _isMassgeBox = value; CancelButton.IsVisible = !value; } }
+    public Func<Dialog,Task>? OnOkAction { get; set; }
+    public Func<Dialog,Task>? OnCancelAction { get; set; }
+
+    public void SetTitleColor(InformationType informationType)
+    {
+       
+        switch (informationType)
+        {
+            case InformationType.Info:
+                TitleBox.Foreground = this.FindResource("PrimaryText") as IBrush;
+                break;
+            case InformationType.Warning:
+                TitleBox.Foreground = Brushes.Orange;
+                break;
+            case InformationType.Error:
+                TitleBox.Foreground = Brushes.Red;
+                break;
+            default:
+                TitleBox.Foreground = this.FindResource("PrimaryText") as IBrush;
+                break;
+        }
+    }
     public Dialog()
     {
         InitializeComponent();
     }
 
-    private void OnCancel(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void OnCancel(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        OnCancelAction?.Invoke();
+        await(OnCancelAction?.Invoke(this) ?? Task.CompletedTask);
         Close(true);
     }
-    private void OnOk(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void OnOk(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        OnOkAction?.Invoke();
-        Close(true);
+
+        await (OnOkAction?.Invoke(this) ?? Task.CompletedTask);
+
+        if (!PreventClose)
+            Close(true);
+
+        
     }
     private void Border_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
     {

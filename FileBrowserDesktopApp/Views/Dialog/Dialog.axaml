@@ -12,10 +12,10 @@
 		ExtendClientAreaToDecorationsHint="True"
 		>
 
-	<Border CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Spliter}">
+	<Border CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource Spliter}" MaxWidth="700">
 		<StackPanel    Orientation="Vertical">
 			<Border Background="{DynamicResource PrimaryBackground}" PointerPressed="Border_PointerPressed"  HorizontalAlignment="Stretch">
-				<TextBlock Margin="5" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"></TextBlock>
+				<TextBlock Margin="10" x:Name="TitleBox" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"></TextBlock>
 			</Border>
 			<Separator Height="2" Background="{DynamicResource Spliter}" Margin="0"/>
 			<StackPanel Margin="5">

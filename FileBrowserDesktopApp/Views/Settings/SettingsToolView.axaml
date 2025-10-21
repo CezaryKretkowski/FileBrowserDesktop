@@ -6,5 +6,6 @@
              x:Class="FileBrowserDesktopApp.SettingsToolView">
 
   <StackPanel Orientation="Horizontal">
+      <Button Click="Save">Save</Button>
 </StackPanel>
 </UserControl>

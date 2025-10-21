@@ -1,4 +1,5 @@
-﻿using FileBrowserDesktopApp.Views;
+﻿using FileBrowserDesktopApp.Model;
+using FileBrowserDesktopApp.Views;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,9 @@ namespace FileBrowserDesktopApp.Services
 {
     public interface IDialogManager
     {
+        Task ShowMessageBox(string text,InformationType type = InformationType.Info);
+        Task<bool> ShowYesOrNoMessageBox(string text);
        
-        Task<bool> ShowDialog(IView view, string title, Action? onOk = null, Action? onCancel = null, string? okCaption = null, string? cancelCaption = null);
+        Task<bool> ShowDialog(IView view, string title, Func<Dialog,Task>? onOk = null, Func<Dialog, Task>? onCancel = null, string? okCaption = null, string? cancelCaption = null);
     }
 }

@@ -1,4 +1,5 @@
-﻿using FileBrowserDesktopApp.Views;
+﻿using FileBrowserDesktopApp.Model;
+using FileBrowserDesktopApp.Views;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             _serviceProvider = serviceProvider;
         }
 
-        public async Task<bool> ShowDialog(IView view, string title, Action? onOk = null, Action? onCancel = null, string? okCaption = null, string? cancelCaption = null)
+        public async Task<bool> ShowDialog(IView view, string title, Func<Dialog, Task>? onOk = null, Func<Dialog, Task>? onCancel = null, string? okCaption = null, string? cancelCaption = null)
         {
             var dialog = _serviceProvider.GetRequiredService<Dialog>();
             dialog.View.Content = view;
@@ -32,6 +33,24 @@ namespace FileBrowserDesktopApp.Services.Impl
                 dialog.View.Content = null;
             };
             return await dialog.ShowDialog<bool>(root);
+        }
+
+        public async Task ShowMessageBox(string text,InformationType informationType= InformationType.Info)
+        {
+            var dialog = _serviceProvider.GetRequiredService<Dialog>();
+            var messagebox = _serviceProvider.GetRequiredService<MessageBox>();
+            messagebox.Message = text;
+            dialog.View.Content = messagebox;
+            dialog.Title = informationType.ToCaption();
+            dialog.IsMassgeBox = true;
+            dialog.SetTitleColor(informationType);
+            var root = _serviceProvider.GetRequiredService<MainWindow>();
+            await dialog.ShowDialog(root);
+        }
+
+        public Task<bool> ShowYesOrNoMessageBox(string text)
+        {
+            throw new NotImplementedException();
         }
     }
 }

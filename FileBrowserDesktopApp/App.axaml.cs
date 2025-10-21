@@ -30,6 +30,7 @@ namespace FileBrowserDesktopApp
             services.AddSingleton<SettingsToolView>();
             services.AddSingleton<SecondView>();
             services.AddTransient<Dialog>();
+            services.AddTransient<MessageBox>();
 
             if (OperatingSystem.IsWindows())
             {
