@@ -35,7 +35,7 @@
 				</Border>
 				<TextBlock Margin="10,20,0,0" Foreground="{DynamicResource PrimaryText}" FontWeight="Bold">Additional Headers</TextBlock>
 				<Border Margin="30,20,30,0" >
-					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch">
+					<StackPanel  Orientation="Vertical" HorizontalAlignment="Stretch" Margin="0,0,0,30">
 						<StackPanel Orientation="Horizontal" Margin="0,0,0,10">
 							<Button x:Name="Add" IsEnabled="True"  Click="AddHeader" >Add</Button>
 							<Button x:Name="Delete" IsEnabled="False" Click="DeleteHeader" >Delete</Button>

@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using FileBrowserDesktopApp.Services;
@@ -23,10 +25,9 @@ namespace FileBrowserDesktopApp
         private Dictionary<string, IView> _views = new Dictionary<string, IView>();
         private readonly ISecurityService _securityService;
         private readonly IDialogManager _dialogManager;
+        private readonly IThemeSrvice _themeService;
         private ObservableCollection<MenuNode> _nodes;
-        private ObservableCollection<MenuNode> _staticNodes = new ObservableCollection<MenuNode> {
-            new MenuNode("Settings"),
-        };
+        private ObservableCollection<MenuNode> _staticNodes;
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
 
 
@@ -44,6 +45,7 @@ namespace FileBrowserDesktopApp
             InitializeComponent();
             _securityService = App.Services.GetRequiredService<ISecurityService>();
             _dialogManager = App.Services.GetRequiredService<IDialogManager>();
+            _themeService = App.Services.GetRequiredService<IThemeSrvice>();
             _views.Add("MainView", App.Services.GetRequiredService<MainView>());
             _views.Add("Settings", App.Services.GetRequiredService<SettingsView>());
             ContentHost.Content = _views["MainView"];
@@ -52,22 +54,42 @@ namespace FileBrowserDesktopApp
 
             _nodes = new ObservableCollection<MenuNode>
             {
-                new MenuNode("Animals", new ObservableCollection<MenuNode>
+                new MenuNode("Animals",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))), new ObservableCollection<MenuNode>
                 {
-                    new MenuNode("Mammals", new ObservableCollection<MenuNode>
+                    new MenuNode("Mammals",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))), new ObservableCollection<MenuNode>
                     {
-                        new MenuNode("Lion"), new MenuNode("Cat"), new MenuNode("Zebra")
+                        new MenuNode("Lion",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png")))) ,
+                        new MenuNode("cat",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png")))) ,
+                        new MenuNode("puma",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
                     })
                 })
             };
+            _staticNodes = new ObservableCollection<MenuNode> {
+                new MenuNode("Settings",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/settings.png"))) ),
+        }
+            ;
             this.DataContext = this;
 
         }
 
         protected override async void OnOpened(EventArgs e)
         {
+
             base.OnOpened(e);
-            await Refreash();
+            try
+            {
+                if (_securityService.IsSettingsFileExists())
+                {
+                    _securityService.LoadSettings();
+                }
+                await Refreash();
+            }
+            catch(Exception ex)
+            {
+                await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
+            }
+
+            
 
         }
         private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -83,16 +105,18 @@ namespace FileBrowserDesktopApp
 
         private void OnMainFrameClick()
         {
-            
+
         }
 
-        public void OnCurrentItemChanged() {
+        public void OnCurrentItemChanged()
+        {
             if (_currentNode?.Title == "Settings")
             {
                 ContentHost.Content = _views["Settings"];
                 ToolHost.Content = _views["Settings"].ToolBar;
             }
-            else { 
+            else
+            {
                 ContentHost.Content = _views["MainView"];
                 ToolHost.Content = _views["MainView"].ToolBar;
             }
@@ -105,14 +129,16 @@ namespace FileBrowserDesktopApp
 
         private async Task Refreash()
         {
-            if (!_securityService.IsSettingsFileExists())
+            if (!_securityService.IsSettingsFileExists() || !_securityService.IsLoginDataExist())
             {
                 try
                 {
                     var settingsView = (SettingsView)_views["Settings"];
-                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", async (x) => { 
-                        
-                        x.PreventClose = !await settingsView.SaveSettings(); }, null, "Save");
+                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", async (x) =>
+                    {
+
+                        x.PreventClose = !await settingsView.SaveSettings();
+                    }, null, "Save");
                 }
                 catch (Exception ex)
                 {

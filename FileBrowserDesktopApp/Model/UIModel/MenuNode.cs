@@ -1,4 +1,7 @@
-﻿using System;
+﻿using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using SkiaSharp;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -12,6 +15,7 @@ namespace FileBrowserDesktopApp.Model.UIModel
     {
         public ObservableCollection<MenuNode>? SubNodes { get; }
         public string Title { get; }
+        public Bitmap IconBitmap{ get; set; } = new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/file.png")));
 
         public MenuNode(string title)
         {
@@ -23,6 +27,19 @@ namespace FileBrowserDesktopApp.Model.UIModel
         {
             Title = title;
             SubNodes = subNodes;
+        }
+
+        public MenuNode(string title,Bitmap bitmap ,ObservableCollection<MenuNode> subNodes)
+        {
+            Title = title;
+            SubNodes = subNodes;
+            IconBitmap = bitmap;
+        }
+        public MenuNode(string title, Bitmap bitmap)
+        {
+            Title = title;
+            SubNodes = new ObservableCollection<MenuNode>();
+            IconBitmap = bitmap;
         }
     }
 }

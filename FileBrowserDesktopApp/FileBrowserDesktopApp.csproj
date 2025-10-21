@@ -28,4 +28,12 @@
       <DependentUpon>SecondView.axaml</DependentUpon>
     </Compile>
   </ItemGroup>
+	<ItemGroup>
+		<AvaloniaResource Include="Assets\**\*.*" />
+	</ItemGroup>
+	<ItemGroup>
+	  <AvaloniaResource Update="Assets\Icons\folder.png">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </AvaloniaResource>
+	</ItemGroup>
 </Project>
