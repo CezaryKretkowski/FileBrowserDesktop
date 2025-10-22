@@ -53,7 +53,8 @@ namespace FileBrowserDesktopApp
             ContentHost.Content = _views["MainView"];
             ToolHost.Content = _views["MainView"].ToolBar;
             SizeChanged += OnSizeChanged;
-
+            NotyficationPopup.PlacementTarget = this;
+            
             _nodes = new ObservableCollection<MenuNode>
             {
                 new MenuNode("Home",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))

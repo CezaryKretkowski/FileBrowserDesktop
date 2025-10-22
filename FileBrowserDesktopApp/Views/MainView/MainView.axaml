@@ -9,9 +9,30 @@
 	<DockPanel LastChildFill="True" Background="{DynamicResource PrimaryBackground}">
 		<ScrollViewer>
 			<DataGrid ItemsSource="{Binding Items}"
-			 CanUserResizeColumns="True"
-			 GridLinesVisibility="Vertical"
-			 IsReadOnly="True">
+					  CanUserResizeColumns="True"
+					  GridLinesVisibility="Vertical"
+					  IsReadOnly="True"
+					  SelectionMode="Single"
+					  SelectedItem="{Binding SelectedItem, Mode=TwoWay}" 
+					  DoubleTapped="DataGrid_DoubleTapped"
+					  >
+
+				<DataGrid.Styles>
+					<Style Selector="DataGridRow" >
+						
+						<Setter Property="ContextMenu">
+							<Setter.Value>
+								<ContextMenu Opening="ContextMenu_Opening">
+									<MenuItem x:Name="OpenMenuItem" Header="Open" Click="OpenMenuItem_Click"/>
+									<MenuItem x:Name="DownlaoadMenuItem" Header="Download" Click="DownlaoadMenuItem_Click"/>
+									<MenuItem Header="Delete"/>
+								</ContextMenu>
+							</Setter.Value>
+						</Setter>
+					</Style>
+
+				</DataGrid.Styles>
+				
 				<DataGrid.Columns>
 					<DataGridTemplateColumn Header="Name">
 						<DataGridTemplateColumn.CellTemplate>
@@ -22,7 +43,7 @@
 								</StackPanel>
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>
-						
+
 					</DataGridTemplateColumn>
 					<DataGridTextColumn Header="Size"
 										Binding="{Binding Size}" />

@@ -1,4 +1,5 @@
-﻿using FileBrowserDesktopApp.Model;
+﻿using Avalonia;
+using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using System;
 using System.Collections.Generic;
@@ -14,5 +15,6 @@ namespace FileBrowserDesktopApp.Services
         public bool IsAutenticated();
         public Task<ResourcesResponseModel?> GetResources(Settings settings, string? path = null);
         public Task<List<MenuNode>> GetMenuNodes(Settings settings);
+        Task<bool> SaveFileDialog(Visual sender,Item item);
     }
 }

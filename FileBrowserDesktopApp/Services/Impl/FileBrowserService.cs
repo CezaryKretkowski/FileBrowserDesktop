@@ -1,5 +1,8 @@
-﻿using Avalonia.Media.Imaging;
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using System;
@@ -128,7 +131,31 @@ namespace FileBrowserDesktopApp.Services.Impl
                 return true;
             }
 
+        }
 
+        public async Task<bool> SaveFileDialog(Visual sender, Item item)
+        {
+
+            var topLevel = TopLevel.GetTopLevel(sender);
+            if (topLevel == null)
+                return false;
+
+
+            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "save File",
+                SuggestedFileName = $"{item.Name}"
+
+            });
+
+            if (file is not null)
+            {
+                Console.WriteLine($"File picked: {file.Path}");
+
+                return true;
+
+            }
+            return false;
         }
     }
 }
