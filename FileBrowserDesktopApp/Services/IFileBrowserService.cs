@@ -1,4 +1,6 @@
-﻿using System;
+﻿using FileBrowserDesktopApp.Model;
+using FileBrowserDesktopApp.Model.UIModel;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,5 +10,9 @@ namespace FileBrowserDesktopApp.Services
 {
     public interface IFileBrowserService
     {
+        public Task<bool> Login(Settings settings);
+        public bool IsAutenticated();
+        public Task<ResourcesResponseModel?> GetResources(Settings settings, string? path = null);
+        public Task<List<MenuNode>> GetMenuNodes(Settings settings);
     }
 }

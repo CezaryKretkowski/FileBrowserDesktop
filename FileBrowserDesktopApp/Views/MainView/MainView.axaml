@@ -1,15 +1,38 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="FileBrowserDesktopApp.MainView">
-  <Grid Background="{DynamicResource PrimaryBackground}">
-    <TextBlock Text="Main View!" 
-               HorizontalAlignment="Center" 
-               VerticalAlignment="Center"
-               Foreground="{DynamicResource PrimaryText}"
-               FontSize="24"/>
-	 </Grid>
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+			 xmlns:local="clr-namespace:FileBrowserDesktopApp"
+			 x:Class="FileBrowserDesktopApp.MainView"
+			 x:DataType="local:MainView">
+	<DockPanel LastChildFill="True" Background="{DynamicResource PrimaryBackground}">
+		<ScrollViewer>
+			<DataGrid ItemsSource="{Binding Items}"
+			 CanUserResizeColumns="True"
+			 GridLinesVisibility="Vertical"
+			 IsReadOnly="True">
+				<DataGrid.Columns>
+					<DataGridTemplateColumn Header="Name">
+						<DataGridTemplateColumn.CellTemplate>
+							<DataTemplate>
+								<StackPanel Orientation="Horizontal" Margin="10,0,10,0">
+									<Image Source="{Binding Bitmap}" Width="20" Height="20" Margin="0,0,5,0"/>
+									<TextBlock TextAlignment="Center" VerticalAlignment="Center" Text="{Binding Name}" Foreground="{DynamicResource PrimaryText}"/>
+								</StackPanel>
+							</DataTemplate>
+						</DataGridTemplateColumn.CellTemplate>
+						
+					</DataGridTemplateColumn>
+					<DataGridTextColumn Header="Size"
+										Binding="{Binding Size}" />
+					<DataGridTextColumn Header="Type"
+										Binding="{Binding Extension}" />
+					<DataGridTextColumn Header="Modified"
+										Binding="{Binding Modified}" />
+				</DataGrid.Columns>
+			</DataGrid>
+		</ScrollViewer>
+	</DockPanel>
 
 </UserControl>

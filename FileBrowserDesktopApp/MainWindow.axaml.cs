@@ -26,6 +26,7 @@ namespace FileBrowserDesktopApp
         private readonly ISecurityService _securityService;
         private readonly IDialogManager _dialogManager;
         private readonly IThemeSrvice _themeService;
+        private readonly IFileBrowserService _fileBrowserService;
         private ObservableCollection<MenuNode> _nodes;
         private ObservableCollection<MenuNode> _staticNodes;
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
@@ -37,7 +38,7 @@ namespace FileBrowserDesktopApp
             get => _currentNode; set
             {
                 _currentNode = value;
-                OnCurrentItemChanged();
+                
             }
         }
         public MainWindow()
@@ -46,6 +47,7 @@ namespace FileBrowserDesktopApp
             _securityService = App.Services.GetRequiredService<ISecurityService>();
             _dialogManager = App.Services.GetRequiredService<IDialogManager>();
             _themeService = App.Services.GetRequiredService<IThemeSrvice>();
+            _fileBrowserService = App.Services.GetRequiredService<IFileBrowserService>();
             _views.Add("MainView", App.Services.GetRequiredService<MainView>());
             _views.Add("Settings", App.Services.GetRequiredService<SettingsView>());
             ContentHost.Content = _views["MainView"];
@@ -54,15 +56,8 @@ namespace FileBrowserDesktopApp
 
             _nodes = new ObservableCollection<MenuNode>
             {
-                new MenuNode("Animals",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))), new ObservableCollection<MenuNode>
-                {
-                    new MenuNode("Mammals",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))), new ObservableCollection<MenuNode>
-                    {
-                        new MenuNode("Lion",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png")))) ,
-                        new MenuNode("cat",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png")))) ,
-                        new MenuNode("puma",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
-                    })
-                })
+                new MenuNode("Home",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
+
             };
             _staticNodes = new ObservableCollection<MenuNode> {
                 new MenuNode("Settings",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/settings.png"))) ),
@@ -77,21 +72,20 @@ namespace FileBrowserDesktopApp
 
             base.OnOpened(e);
             try
-            {   var settingsView = (SettingsView)_views["Settings"];
+            {
+                var settingsView = (SettingsView)_views["Settings"];
                 if (_securityService.IsSettingsFileExists())
                 {
-                    settingsView.Settings =_securityService.LoadSettings();
+                    settingsView.Settings = _securityService.LoadSettings();
                 }
 
                 await Refreash();
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
+                this.Close();
             }
-
-            
-
         }
         private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
         {
@@ -104,13 +98,9 @@ namespace FileBrowserDesktopApp
             MainGrid.ColumnDefinitions[0].Width = new GridLength(target);
         }
 
-        private void OnMainFrameClick()
-        {
-
-        }
-
         public void OnCurrentItemChanged()
         {
+            Console.WriteLine("Current Item Changed to ");
             if (_currentNode?.Title == "Settings")
             {
                 ContentHost.Content = _views["Settings"];
@@ -122,30 +112,80 @@ namespace FileBrowserDesktopApp
                 ToolHost.Content = _views["MainView"].ToolBar;
             }
         }
-        private void OnSecondFrameClick()
-        {
-            ContentHost.Content = _views["SecondView"];
-            ToolHost.Content = _views["SecondView"].ToolBar;
-        }
 
         private async Task Refreash()
         {
             if (!_securityService.IsSettingsFileExists() || !_securityService.IsLoginDataExist())
             {
-                try
-                {
-                    var settingsView = (SettingsView)_views["Settings"];
-                    await _dialogManager.ShowDialog(_views["Settings"], "Settings", async (x) =>
-                    {
+                await ShowSettingsDialog();
+            }
 
-                        x.PreventClose = !await settingsView.SaveSettings();
-                    }, null, "Save");
-                }
-                catch (Exception ex)
+            if (_securityService.IsLoginDataExist() && _securityService.CurrentSetings != null && !_fileBrowserService.IsAutenticated())
+            {
+                var login = await _fileBrowserService.Login(_securityService.CurrentSetings);
+                if (!login)
                 {
-                    await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
+                    await ShowSettingsDialog();
+                }
+
+            }
+            await RefreshNodes();
+            await RefreshData();
+
+        }
+
+        private async Task RefreshData()
+        {
+
+            if (_currentNode?.Title != "Settings" && _views["MainView"] != null)
+            {
+                var view = (MainView)_views["MainView"];
+                await view.RefreashData(_currentNode?.Path??string.Empty);
+            }
+        }
+
+        public async Task RefreshNodes()
+        {
+            try
+            {
+                var resources = await _fileBrowserService.GetResources(_securityService.CurrentSetings!);
+                if (resources != null)
+                {
+                    _nodes.Clear();
+                    var list = await _fileBrowserService.GetMenuNodes(_securityService.CurrentSetings!);
+                    var homeNode = new MenuNode("Home", new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
+                    {
+                        SubNodes = new ObservableCollection<MenuNode>(list)
+                    };
+                    _nodes.Add(homeNode);
+                    OnPropertyChanged(nameof(Nodes));
                 }
             }
+            catch (Exception e)
+            {
+                await _dialogManager.ShowMessageBox($"Error geting data: {e.Message}", InformationType.Error);
+            }
+
+        }
+
+        private async Task ShowSettingsDialog()
+        {
+            try
+            {
+                var settingsView = (SettingsView)_views["Settings"];
+                await _dialogManager.ShowDialog(_views["Settings"], "Settings", async (x) =>
+                {
+
+                    x.PreventClose = !await settingsView.SaveSettings();
+
+                }, (x) => { this.Close(); return Task.CompletedTask; }, "Save");
+
+            }
+            catch (Exception ex)
+            {
+                await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
+            }
+
         }
         private async void Button_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
@@ -155,6 +195,18 @@ namespace FileBrowserDesktopApp
         public new event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged(string propertyName)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+        private async void TreeView_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            
+            var node = e.AddedItems[0] as MenuNode;
+            if (node != null)
+            {
+                _currentNode = node;
+                OnCurrentItemChanged();
+                await RefreshData();
+            }
+        }
 
 
         #endregion

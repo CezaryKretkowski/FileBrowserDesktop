@@ -13,8 +13,9 @@ namespace FileBrowserDesktopApp.Model.UIModel
 {
     public class MenuNode
     {
-        public ObservableCollection<MenuNode>? SubNodes { get; }
+        public ObservableCollection<MenuNode>? SubNodes { get; set; }
         public string Title { get; }
+        public string Path { get; set; } = string.Empty;
         public Bitmap IconBitmap{ get; set; } = new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/file.png")));
 
         public MenuNode(string title)

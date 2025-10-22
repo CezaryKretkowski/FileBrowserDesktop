@@ -21,6 +21,7 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
     private object? _toolBar;
     private readonly ISecurityService _securityService;
     private readonly IDialogManager _dialogManager;
+    private readonly IFileBrowserService _fileBrowserService;
     public string ServerUrl { get => _settings.ServerUrl; set => _settings.ServerUrl = value; }
     public string UserName { get => _settings.UserName; set => _settings.UserName = value; }
     public string Password { get => _settings.Password; set => _settings.Password = value; }
@@ -48,6 +49,7 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
         _securityService = App.Services.GetRequiredService<ISecurityService>();
         _settings = new Settings();
         _dialogManager = App.Services.GetRequiredService<IDialogManager>();
+        _fileBrowserService = App.Services.GetRequiredService<IFileBrowserService>();
         AdditionalHeaders = new ObservableCollection<AdditionalHeader>(_settings.AdditionalHeaders);
         ((SettingsToolView)_toolBar).OnSave = SaveSettings;
         DataContext = this;
@@ -55,7 +57,7 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
 
 
     private async Task<bool> Validate()
-    {
+    { //to do add validation on cancel
         var stringBuilder = new System.Text.StringBuilder();
         if (AdditionalHeaders.Any(x => string.IsNullOrEmpty(x.Key) || string.IsNullOrEmpty(x.Value)))
             stringBuilder.AppendLine("All header fields must be filled.");
@@ -64,6 +66,11 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
 
         if (stringBuilder.Length == 0)
             return true;
+
+        var isAutenticated = await _fileBrowserService.Login(_settings);
+
+        if (!isAutenticated)
+            stringBuilder.AppendLine("Failed to authenticate with the provided settings.");
 
         await _dialogManager.ShowMessageBox(stringBuilder.ToString(), InformationType.Error);
         return false;
@@ -76,6 +83,7 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
             return false;
         _settings.AdditionalHeaders = new List<AdditionalHeader>(AdditionalHeaders);
         _securityService.SaveSettings(_settings);
+        
         return true;
 
     }

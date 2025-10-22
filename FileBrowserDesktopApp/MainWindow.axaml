@@ -33,7 +33,10 @@
 					<StackPanel Background="{DynamicResource PrimaryBackground}">
 						<TreeView
 						ItemsSource="{Binding Nodes}"
-						SelectedItem="{Binding CurrentNode}">
+						SelectedItem="{Binding CurrentNode}"
+						SelectionChanged="TreeView_SelectionChanged"
+						>
+					
 							<TreeView.ItemTemplate>
 								<TreeDataTemplate
 								x:DataType="vm:MenuNode"

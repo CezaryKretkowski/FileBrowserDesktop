@@ -22,8 +22,8 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
         {
             if (_currentSettings == null)
                 return false;
-            Console.WriteLine(string.IsNullOrEmpty(_currentSettings.UserName) || string.IsNullOrEmpty(_currentSettings.Password));
-            return !string.IsNullOrEmpty(_currentSettings.UserName) || !string.IsNullOrEmpty(_currentSettings.Password);
+         
+            return string.IsNullOrEmpty(_currentSettings.UserName) == false && string.IsNullOrEmpty(_currentSettings.Password) == false;
         }
 
         public bool IsSettingsFileExists()
@@ -55,6 +55,7 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
 
         public void SaveSettings(Settings settings)
         {
+            _currentSettings = settings;
             if (!settings.RememberMe)
             {
                 settings.UserName = string.Empty;

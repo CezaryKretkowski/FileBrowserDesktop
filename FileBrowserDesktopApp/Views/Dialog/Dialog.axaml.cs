@@ -42,7 +42,7 @@ public partial class Dialog : Window
     }
 
     private async void OnCancel(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
+    { // to do prevent close 
         await(OnCancelAction?.Invoke(this) ?? Task.CompletedTask);
         Close(true);
     }
