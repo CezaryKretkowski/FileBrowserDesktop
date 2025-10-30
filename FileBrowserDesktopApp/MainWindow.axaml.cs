@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using FileBrowserDesktopApp.Services;
@@ -21,7 +22,7 @@ namespace FileBrowserDesktopApp
 {
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
-
+        //To Do snackerbar
         private Dictionary<string, IView> _views = new Dictionary<string, IView>();
         private readonly ISecurityService _securityService;
         private readonly IDialogManager _dialogManager;
@@ -30,7 +31,7 @@ namespace FileBrowserDesktopApp
         private ObservableCollection<MenuNode> _nodes;
         private ObservableCollection<MenuNode> _staticNodes;
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
-
+        public bool IsPopupOpen => NotyficationPopup.IsOpen;
 
         private MenuNode? _currentNode;
         public MenuNode? CurrentNode
@@ -38,12 +39,13 @@ namespace FileBrowserDesktopApp
             get => _currentNode; set
             {
                 _currentNode = value;
-                
+
             }
         }
         public MainWindow()
         {
             InitializeComponent();
+            
             _securityService = App.Services.GetRequiredService<ISecurityService>();
             _dialogManager = App.Services.GetRequiredService<IDialogManager>();
             _themeService = App.Services.GetRequiredService<IThemeSrvice>();
@@ -54,7 +56,7 @@ namespace FileBrowserDesktopApp
             ToolHost.Content = _views["MainView"].ToolBar;
             SizeChanged += OnSizeChanged;
             NotyficationPopup.PlacementTarget = this;
-            
+
             _nodes = new ObservableCollection<MenuNode>
             {
                 new MenuNode("Home",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
@@ -141,7 +143,7 @@ namespace FileBrowserDesktopApp
             if (_currentNode?.Title != "Settings" && _views["MainView"] != null)
             {
                 var view = (MainView)_views["MainView"];
-                await view.RefreashData(_currentNode?.Path??string.Empty);
+                await view.RefreashData(_currentNode?.Path ?? string.Empty);
             }
         }
 
@@ -190,7 +192,8 @@ namespace FileBrowserDesktopApp
         }
         private async void Button_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
-            await Refreash();
+            
+            //await Refreash();
         }
         #region INotifyPropertyChanged Implementation
         public new event PropertyChangedEventHandler? PropertyChanged;
@@ -199,7 +202,7 @@ namespace FileBrowserDesktopApp
 
         private async void TreeView_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
-            
+
             var node = e.AddedItems[0] as MenuNode;
             if (node != null)
             {
@@ -208,8 +211,37 @@ namespace FileBrowserDesktopApp
                 await RefreshData();
             }
         }
-
-
         #endregion
+        //TO do zrobiæ zanika nie snack bara i ogrnaæ d jakoœ uploadowanie. dodatkowa dopilnoaæ zavijanie zadaniñ przy zamyknaiu okna jakiœ message box czy napenow 
+        public void ShowPopup()
+        {
+            NotyficationPopup.IsOpen = true;
+        }
+
+        public async Task UpdateProgrsBar(double value)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                ProgresBarPopup.Value = value;
+                
+                OnPropertyChanged(nameof(ProgressBar));
+            });
+        }
+        public async Task UpdatePopUpMessage(string message) { 
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                this.TextPopup.Text = message;
+                OnPropertyChanged(nameof(TextPopup));
+            });
+        }
+        public async Task ClosePopup()
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                NotyficationPopup.IsOpen = false;
+            });
+        }
+
+
     }
 }

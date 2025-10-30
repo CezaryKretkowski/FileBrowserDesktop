@@ -5,16 +5,20 @@ using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
+using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using static System.Net.WebRequestMethods;
 
 namespace FileBrowserDesktopApp.Services.Impl
 {
@@ -23,16 +27,29 @@ namespace FileBrowserDesktopApp.Services.Impl
         private const string _userAgent = "FileBrowserDesktopApp";
         private const string _login = "/api/login";
         private const string _resources = "/api/resources";
+        private const string _raw = "/api/raw";
         private string _token = string.Empty;
         private DateTime _tokenExpiration;
+        private readonly IServiceProvider _serviceProvider;
+        private object _lock = new object();
+        private Queue<DownloadModel> StorageFiles = new Queue<DownloadModel>();
+        private int _currentDownland = 0;
+        private int _queCountDownland = 0;
+        private Task _dowlandTask;
 
-        private async Task<MenuNode> BuildMenuNode(Item item, Settings settings) { 
-            var node  = new MenuNode(item.Name, new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
+        public FileBrowserService(IServiceProvider serviceProvider)
+        {
+            _serviceProvider = serviceProvider;
+        }
+        private async Task<MenuNode> BuildMenuNode(Item item, Settings settings)
+        {
+            var node = new MenuNode(item.Name, new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
             node.Path = item.Path;
             var items = await GetResources(settings, item.Path);
-            var list  = new List<MenuNode>();
-            if (items != null && items.Items.Any(x => x.IsDir == true)) {
-                foreach (var folder in items.Items.Where(x=>x.IsDir == true))
+            var list = new List<MenuNode>();
+            if (items != null && items.Items.Any(x => x.IsDir == true))
+            {
+                foreach (var folder in items.Items.Where(x => x.IsDir == true))
                 {
                     var subNode = await BuildMenuNode(folder, settings);
                     list.Add(subNode);
@@ -49,9 +66,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                 return new List<MenuNode>();
             }
             var list = new List<MenuNode>();
-            foreach (var item in resources.Items.Where(x=>x.IsDir==true))
+            foreach (var item in resources.Items.Where(x => x.IsDir == true))
             {
-                list.Add( await BuildMenuNode(item, settings));
+                list.Add(await BuildMenuNode(item, settings));
             }
             return list;
         }
@@ -62,7 +79,8 @@ namespace FileBrowserDesktopApp.Services.Impl
             {
                 return null;
             }
-            if (!IsAutenticated()) {
+            if (!IsAutenticated())
+            {
                 await Login(settings);
             }
             using (var http = new HttpClient())
@@ -84,9 +102,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var jsonString = await response.Content.ReadAsStringAsync();
                 var options = new JsonSerializerOptions
                 {
-                    PropertyNameCaseInsensitive = true, 
+                    PropertyNameCaseInsensitive = true,
                 };
-                return JsonSerializer.Deserialize<ResourcesResponseModel>(jsonString,options);
+                return JsonSerializer.Deserialize<ResourcesResponseModel>(jsonString, options);
             }
         }
 
@@ -133,27 +151,127 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         }
 
+        private async Task<bool> DownloadFile(DownloadModel downloadModel)
+        {
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            if (security == null)
+                return false;
+
+            var settings =  security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+
+            using (var http = new HttpClient())
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, settings.ServerUrl + _raw + downloadModel.Item.Path);
+                request.Headers.Add("User-Agent", _userAgent);
+                request.Headers.Add("X-Auth", _token);
+                using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+                if (!response.IsSuccessStatusCode)
+                {
+                    
+                    var body = await response.Content.ReadAsStringAsync();
+
+                    return false;
+                }
+                // to do dopisanie możłiwość zmiany rozmiaru bytów porzy zpaisie na razie na sztywno 80 kb na pętle
+                using var contentStream = await response.Content.ReadAsStreamAsync();
+                using var fileStream =  downloadModel.StorageFile.OpenWriteAsync().Result;
+                const int BufferSize = 81920;
+                byte[] buffer = new byte[BufferSize];
+                int bytesRead;
+                int totalBytesRead = 0;
+                int i =0;
+             
+                while ((bytesRead = await contentStream.ReadAsync(buffer, 0, BufferSize)) > 0)
+                {
+                    await fileStream.WriteAsync(buffer, 0, bytesRead);
+                    totalBytesRead += bytesRead;
+                    double progres =  (double)totalBytesRead / downloadModel.Item.Size * 100;
+                    await mainWindow.UpdateProgrsBar(progres);
+                    
+                    i++;
+                }
+
+
+
+            }
+            return true;
+        }
+
+        private async Task OnDownloadFile(MainWindow mainWindow)
+        {
+            int count = StorageFiles.Count;
+            DownloadModel? file ;
+            while (count > 0) {
+                lock (_lock)
+                {
+                    file = StorageFiles.Dequeue();
+                    
+                }
+                var w = 0; 
+                await DownloadFile(file);
+
+                lock (_lock)
+                {
+                    count = StorageFiles.Count;
+                    _currentDownland++;
+                    
+                }
+                await mainWindow.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
+
+            }
+            await mainWindow.UpdatePopUpMessage($"Total downloaded files {_currentDownland-1}!");
+            await Task.Delay(2000);
+            await mainWindow.ClosePopup();
+        }
         public async Task<bool> SaveFileDialog(Visual sender, Item item)
         {
-
+            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             var topLevel = TopLevel.GetTopLevel(sender);
             if (topLevel == null)
                 return false;
 
+            var sugestedFileName = item.Name;
+            if (item.IsDir == true)
+            {
+                sugestedFileName += ".zip";
+            }
 
             var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "save File",
-                SuggestedFileName = $"{item.Name}"
+                Title = "Save File",
+                SuggestedFileName = $"{sugestedFileName}"
 
             });
 
             if (file is not null)
             {
-                Console.WriteLine($"File picked: {file.Path}");
-
+                lock (_lock)
+                {
+                    
+                    StorageFiles.Enqueue(new DownloadModel { StorageFile = file, Item = item }); 
+                    Console.WriteLine("Enqueue file for download " + file.Name + " count" + StorageFiles.Count);
+                }
+               
+                if (!mainWindow.IsPopupOpen) {
+                    mainWindow.ShowPopup();
+                    _currentDownland = 1;  
+                    _queCountDownland = 0;
+                    _dowlandTask = Task.Run(() => OnDownloadFile(mainWindow));
+                }
+                _queCountDownland++;
+                await mainWindow.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");  
                 return true;
-
             }
             return false;
         }
