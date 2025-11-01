@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using FileBrowserDesktopApp.Model;
+using FileBrowserDesktopApp.Model.UIModel;
 using FileBrowserDesktopApp.Views;
 using System;
 using System.Collections.Generic;
@@ -14,6 +15,8 @@ namespace FileBrowserDesktopApp.Services
         Task ShowMessageBox(string text, InformationType type = InformationType.Info);
         Task<bool> ShowYesOrNoMessageBox(string text);
         Task<bool> ShowDialog(IView view, string title, Func<Dialog, Task>? onOk = null, Func<Dialog, Task>? onCancel = null, string? okCaption = null, string? cancelCaption = null);
-        
+
+        PopupNotyfication GetPopupNotyfication(int reason);
+        PopupNotyfication GetPopupNotyfication(PopupReasonEnum reason);
     }
 }

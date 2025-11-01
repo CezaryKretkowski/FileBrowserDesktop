@@ -31,7 +31,7 @@ namespace FileBrowserDesktopApp
         private ObservableCollection<MenuNode> _nodes;
         private ObservableCollection<MenuNode> _staticNodes;
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
-        public bool IsPopupOpen => NotyficationPopup.IsOpen;
+        // public bool IsPopupOpen => NotyficationPopup.IsOpen;
 
         private MenuNode? _currentNode;
         public MenuNode? CurrentNode
@@ -45,7 +45,7 @@ namespace FileBrowserDesktopApp
         public MainWindow()
         {
             InitializeComponent();
-            
+
             _securityService = App.Services.GetRequiredService<ISecurityService>();
             _dialogManager = App.Services.GetRequiredService<IDialogManager>();
             _themeService = App.Services.GetRequiredService<IThemeSrvice>();
@@ -55,7 +55,7 @@ namespace FileBrowserDesktopApp
             ContentHost.Content = _views["MainView"];
             ToolHost.Content = _views["MainView"].ToolBar;
             SizeChanged += OnSizeChanged;
-            NotyficationPopup.PlacementTarget = this;
+
 
             _nodes = new ObservableCollection<MenuNode>
             {
@@ -103,7 +103,7 @@ namespace FileBrowserDesktopApp
 
         public void OnCurrentItemChanged()
         {
-            Console.WriteLine("Current Item Changed to ");
+
             if (_currentNode?.Title == "Settings")
             {
                 ContentHost.Content = _views["Settings"];
@@ -192,7 +192,20 @@ namespace FileBrowserDesktopApp
         }
         private async void Button_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
-            
+            var random = new Random();
+            int reason = random.Next(1,3);
+            var popup = _dialogManager.GetPopupNotyfication(reason);
+
+            if (!popup.IsOpen)
+            {
+                await popup.ShowPopup();
+                await Task.Delay(2000);
+               
+                await popup.UpdatePopUpMessage("Closing");
+                await Task.Delay(2000);
+                await popup.ClosePopup();
+            }
+
             //await Refreash();
         }
         #region INotifyPropertyChanged Implementation
@@ -213,34 +226,7 @@ namespace FileBrowserDesktopApp
         }
         #endregion
         //TO do zrobiæ zanika nie snack bara i ogrnaæ d jakoœ uploadowanie. dodatkowa dopilnoaæ zavijanie zadaniñ przy zamyknaiu okna jakiœ message box czy napenow 
-        public void ShowPopup()
-        {
-            NotyficationPopup.IsOpen = true;
-        }
-
-        public async Task UpdateProgrsBar(double value)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                ProgresBarPopup.Value = value;
-                
-                OnPropertyChanged(nameof(ProgressBar));
-            });
-        }
-        public async Task UpdatePopUpMessage(string message) { 
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                this.TextPopup.Text = message;
-                OnPropertyChanged(nameof(TextPopup));
-            });
-        }
-        public async Task ClosePopup()
-        {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                NotyficationPopup.IsOpen = false;
-            });
-        }
+        
 
 
     }

@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="FileBrowserDesktopApp.PopupNotyfication">
+  <Popup x:Name="NotyficationPopup" Width="250" Height="70" Placement="BottomEdgeAlignedRight" VerticalOffset="-90" HorizontalOffset="-20">
+		<Border Opacity="0" x:Name="PopUpContent" Background="#FF333333" CornerRadius="5"  >
+			<StackPanel Orientation="Vertical">
+				<TextBlock TextAlignment="Center" x:Name="TextPopup" Margin="10" Foreground="White" Text="Uploading file"/>
+				<ProgressBar x:Name="ProgresBarPopup" Margin="5" MaxWidth="50" Height="5" Width="100"
+							 Minimum="0"  Maximum="100" 
+							 />
+			</StackPanel>
+		</Border>
+		</Popup>
+</UserControl>

@@ -151,10 +151,10 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         }
 
-        private async Task<bool> DownloadFile(DownloadModel downloadModel)
+        private async Task<bool> DownloadFile(DownloadModel downloadModel,PopupNotyfication popup)
         {
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
-            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            //var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             if (security == null)
                 return false;
 
@@ -194,21 +194,22 @@ namespace FileBrowserDesktopApp.Services.Impl
              
                 while ((bytesRead = await contentStream.ReadAsync(buffer, 0, BufferSize)) > 0)
                 {
+                    
                     await fileStream.WriteAsync(buffer, 0, bytesRead);
                     totalBytesRead += bytesRead;
                     double progres =  (double)totalBytesRead / downloadModel.Item.Size * 100;
-                    await mainWindow.UpdateProgrsBar(progres);
+                    await popup.UpdateProgrsBar(progres);
                     
                     i++;
                 }
-
+                await popup.UpdateProgrsBar(100.0f);
 
 
             }
             return true;
         }
 
-        private async Task OnDownloadFile(MainWindow mainWindow)
+        private async Task OnDownloadFile(PopupNotyfication popup)
         {
             int count = StorageFiles.Count;
             DownloadModel? file ;
@@ -218,25 +219,24 @@ namespace FileBrowserDesktopApp.Services.Impl
                     file = StorageFiles.Dequeue();
                     
                 }
-                var w = 0; 
-                await DownloadFile(file);
-
+                await DownloadFile(file,popup);
                 lock (_lock)
                 {
                     count = StorageFiles.Count;
                     _currentDownland++;
                     
                 }
-                await mainWindow.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
+                await popup.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
 
             }
-            await mainWindow.UpdatePopUpMessage($"Total downloaded files {_currentDownland-1}!");
-            await Task.Delay(2000);
-            await mainWindow.ClosePopup();
+
+            await popup.UpdatePopUpMessage($"Total downloaded files {_currentDownland-1}!");
+            await popup.ClosePopup();
         }
         public async Task<bool> SaveFileDialog(Visual sender, Item item)
         {
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            var dialogManager = _serviceProvider.GetRequiredService<IDialogManager>();
             var topLevel = TopLevel.GetTopLevel(sender);
             if (topLevel == null)
                 return false;
@@ -260,17 +260,18 @@ namespace FileBrowserDesktopApp.Services.Impl
                 {
                     
                     StorageFiles.Enqueue(new DownloadModel { StorageFile = file, Item = item }); 
-                    Console.WriteLine("Enqueue file for download " + file.Name + " count" + StorageFiles.Count);
+     
                 }
-               
-                if (!mainWindow.IsPopupOpen) {
-                    mainWindow.ShowPopup();
+                var popUp  = dialogManager.GetPopupNotyfication(PopupReasonEnum.Download);
+                if (!popUp.IsOpen) {
+                    await popUp.ShowPopup();
                     _currentDownland = 1;  
                     _queCountDownland = 0;
-                    _dowlandTask = Task.Run(() => OnDownloadFile(mainWindow));
+                    _dowlandTask = Task.Run(() => OnDownloadFile(popUp));
+                    
                 }
                 _queCountDownland++;
-                await mainWindow.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");  
+                await popUp.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");  
                 return true;
             }
             return false;

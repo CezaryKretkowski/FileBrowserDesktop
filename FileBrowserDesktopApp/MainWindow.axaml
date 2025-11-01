@@ -11,17 +11,8 @@
 
 
 
-	<DockPanel LastChildFill="True">
-		<Popup x:Name="NotyficationPopup" Width="250" Height="70" Placement="BottomEdgeAlignedRight" VerticalOffset="-90" HorizontalOffset="-20">
-		<Border  Background="#FF333333" CornerRadius="5"  >
-			<StackPanel Orientation="Vertical">
-				<TextBlock TextAlignment="Center" x:Name="TextPopup" Margin="10" Foreground="White" Text="Uploading file"/>
-				<ProgressBar x:Name="ProgresBarPopup" Margin="5" MaxWidth="50" Height="5" Width="100"
-							 Minimum="0"  Maximum="100" 
-							 />
-			</StackPanel>
-		</Border>
-		</Popup>
+	<DockPanel  LastChildFill="True">
+		<Grid x:Name="PopUpHost"/>
 		<Border DockPanel.Dock="Top">
 			<StackPanel Orientation="Vertical" Background="{DynamicResource PrimaryBackground}">
 				<DockPanel >
