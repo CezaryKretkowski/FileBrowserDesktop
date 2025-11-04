@@ -21,9 +21,11 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
     private string CurrentPath => _currentPath;
     private readonly IFileBrowserService _fileBrowserService;
     private readonly ISecurityService _securityService;
+    private readonly IDonwloadService _donwloadService;
     private readonly IDialogManager _dialogManager;
 
     public Item? SelectedItem { get; set; }
+    public bool IsBlock { get => DataGrid.IsEnabled; set { DataGrid.IsEnabled = !value; OnPropertyChanged(nameof(DataGrid)); } }
     public ObservableCollection<Item> Items { get; set; } = new ObservableCollection<Item>();
     public async Task RefreashData(string path)
     {
@@ -32,6 +34,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         {
             tools.Path = path;
         }
+        Console.WriteLine($"Refreshing data for path: {path}");
         var items = await _fileBrowserService.GetResources(_securityService.CurrentSetings!, path);
         Items.Clear();
         if (items != null)
@@ -50,6 +53,8 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         _fileBrowserService = App.Services.GetRequiredService<IFileBrowserService>();
         _securityService = App.Services.GetRequiredService<ISecurityService>();
         _dialogManager = App.Services.GetRequiredService<IDialogManager>();
+        _donwloadService = App.Services.GetRequiredService<IDonwloadService>();
+        ((MainViewTools)_toolBar).MainView = this;
         DataContext = this;
     }
 
@@ -98,7 +103,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
 
     private async void DownlaoadMenuItem_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        
-        await _fileBrowserService.SaveFileDialog(this, SelectedItem!);
+
+        await _donwloadService.SaveFileDialog(this, SelectedItem!);
     }
 }

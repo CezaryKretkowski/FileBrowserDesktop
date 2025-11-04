@@ -1,24 +1,20 @@
-﻿using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Media.Imaging;
+﻿using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Platform.Storage;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using static System.Net.WebRequestMethods;
+
 
 namespace FileBrowserDesktopApp.Services.Impl
 {
@@ -31,11 +27,7 @@ namespace FileBrowserDesktopApp.Services.Impl
         private string _token = string.Empty;
         private DateTime _tokenExpiration;
         private readonly IServiceProvider _serviceProvider;
-        private object _lock = new object();
-        private Queue<DownloadModel> StorageFiles = new Queue<DownloadModel>();
-        private int _currentDownland = 0;
-        private int _queCountDownland = 0;
-        private Task _dowlandTask;
+
 
         public FileBrowserService(IServiceProvider serviceProvider)
         {
@@ -151,14 +143,62 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         }
 
-        private async Task<bool> DownloadFile(DownloadModel downloadModel,PopupNotyfication popup)
+        public async Task<bool> CreateFolder(string path, string folderName)
         {
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
-            //var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+
             if (security == null)
                 return false;
 
-            var settings =  security.CurrentSetings;
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            
+            if(!path.EndsWith("/"))
+            {
+                path += "/";
+            }
+            using (var http = new HttpClient())
+            {
+
+                var request = new HttpRequestMessage(HttpMethod.Post, settings.ServerUrl + _resources + path+folderName+"/");
+                request.Headers.Add("User-Agent", _userAgent);
+                request.Headers.Add("X-Auth", _token);
+
+                foreach (var item in settings.AdditionalHeaders)
+                {
+                    request.Headers.Add(item.Key, item.Value);
+                }
+                var response = await http.SendAsync(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new Exception($"Error creating folder: {(int)response.StatusCode} {response.RequestMessage}");
+                }
+                else { 
+                    return true;
+
+                }    
+               
+            }
+        }
+
+        #region Download
+        public async Task<bool> DownloadFile(DownloadModel downloadModel, PopupNotyfication popup)
+        {
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
 
             if (settings == null)
             {
@@ -175,31 +215,35 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var request = new HttpRequestMessage(HttpMethod.Get, settings.ServerUrl + _raw + downloadModel.Item.Path);
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
+                foreach (var item in settings.AdditionalHeaders)
+                {
+                    request.Headers.Add(item.Key, item.Value);
+                }
                 using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
                 if (!response.IsSuccessStatusCode)
                 {
-                    
+
                     var body = await response.Content.ReadAsStringAsync();
 
                     return false;
                 }
                 // to do dopisanie możłiwość zmiany rozmiaru bytów porzy zpaisie na razie na sztywno 80 kb na pętle
                 using var contentStream = await response.Content.ReadAsStreamAsync();
-                using var fileStream =  downloadModel.StorageFile.OpenWriteAsync().Result;
+                using var fileStream = downloadModel.StorageFile.OpenWriteAsync().Result;
                 const int BufferSize = 81920;
                 byte[] buffer = new byte[BufferSize];
                 int bytesRead;
                 int totalBytesRead = 0;
-                int i =0;
-             
+                int i = 0;
+
                 while ((bytesRead = await contentStream.ReadAsync(buffer, 0, BufferSize)) > 0)
                 {
-                    
+
                     await fileStream.WriteAsync(buffer, 0, bytesRead);
                     totalBytesRead += bytesRead;
-                    double progres =  (double)totalBytesRead / downloadModel.Item.Size * 100;
+                    double progres = (double)totalBytesRead / downloadModel.Item.Size * 100;
                     await popup.UpdateProgrsBar(progres);
-                    
+
                     i++;
                 }
                 await popup.UpdateProgrsBar(100.0f);
@@ -209,72 +253,163 @@ namespace FileBrowserDesktopApp.Services.Impl
             return true;
         }
 
-        private async Task OnDownloadFile(PopupNotyfication popup)
+        public async Task<bool> IsFolderExist(string path)
         {
-            int count = StorageFiles.Count;
-            DownloadModel? file ;
-            while (count > 0) {
-                lock (_lock)
-                {
-                    file = StorageFiles.Dequeue();
-                    
-                }
-                await DownloadFile(file,popup);
-                lock (_lock)
-                {
-                    count = StorageFiles.Count;
-                    _currentDownland++;
-                    
-                }
-                await popup.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
-
-            }
-
-            await popup.UpdatePopUpMessage($"Total downloaded files {_currentDownland-1}!");
-            await popup.ClosePopup();
-        }
-        public async Task<bool> SaveFileDialog(Visual sender, Item item)
-        {
-            var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
-            var dialogManager = _serviceProvider.GetRequiredService<IDialogManager>();
-            var topLevel = TopLevel.GetTopLevel(sender);
-            if (topLevel == null)
+            var isExist = await GetResources(_serviceProvider.GetRequiredService<ISecurityService>().CurrentSetings!, path);
+            if(isExist == null)
                 return false;
 
-            var sugestedFileName = item.Name;
-            if (item.IsDir == true)
-            {
-                sugestedFileName += ".zip";
-            }
+            if (!isExist.IsDir)
+                return false;
 
-            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = "Save File",
-                SuggestedFileName = $"{sugestedFileName}"
-
-            });
-
-            if (file is not null)
-            {
-                lock (_lock)
-                {
-                    
-                    StorageFiles.Enqueue(new DownloadModel { StorageFile = file, Item = item }); 
-     
-                }
-                var popUp  = dialogManager.GetPopupNotyfication(PopupReasonEnum.Download);
-                if (!popUp.IsOpen) {
-                    await popUp.ShowPopup();
-                    _currentDownland = 1;  
-                    _queCountDownland = 0;
-                    _dowlandTask = Task.Run(() => OnDownloadFile(popUp));
-                    
-                }
-                _queCountDownland++;
-                await popUp.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");  
-                return true;
-            }
-            return false;
+            return true;
         }
+
+        #endregion
+
+        #region Upload
+        public async Task<bool> OnUploadFileTask(string path, string destinationPath, PopupNotyfication popup)
+        {
+            Console.WriteLine($"Uploading file {path} to {destinationPath}");
+            int chunkSize = 5 * 1024 * 1024;
+            var name = System.IO.Path.GetFileName(path);
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            StreamContent? streamContent = null;
+ 
+            var fileStream = System.IO.File.OpenRead(path);
+            streamContent = new StreamContent(fileStream);
+            
+            if (streamContent == null)
+                return false;
+
+
+            Console.WriteLine($"File name: {settings.ServerUrl + _resources + "/" + destinationPath + "/" + name}");
+
+
+            var baseUrl = settings.ServerUrl;
+            var fileName = destinationPath + "/" + name;
+
+            using (var http = new HttpClient())
+            {
+                // note : FileBrowser API tus trzeba urzyć request jest do tworzneia plików .
+                http.DefaultRequestHeaders.Add("Tus-Resumable", "1.0.0");
+                http.DefaultRequestHeaders.Add("X-Auth", _token);
+                foreach (var item in settings.AdditionalHeaders)
+                {
+                    http.DefaultRequestHeaders.Add(item.Key, item.Value);
+                }
+                var fileInfo = new FileInfo(path);
+                var fileSize = fileInfo.Length;
+                var meta = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
+                Console.WriteLine($"Uploading file {baseUrl.TrimEnd('/')}/api/tus/{fileName}");
+                var createReq = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/api/tus{fileName}");
+                createReq.Headers.Add("Tus-Resumable", "1.0.0");
+                createReq.Headers.Add("Upload-Length", fileSize.ToString());
+                createReq.Headers.Add("Upload-Metadata", $"filename {meta}");
+                createReq.Headers.Add("X-Auth", _token);
+
+                var createResp = await http.SendAsync(createReq);
+                if (!createResp.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
+                    var error = await createResp.Content.ReadAsStringAsync();
+                    throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} {error}");
+
+                }
+
+
+                var location = createResp.Headers.Location?.ToString();
+                if (string.IsNullOrEmpty(location))
+                {
+
+                    if (createResp.Headers.TryGetValues("Location", out var locs))
+                        location = locs.FirstOrDefault();
+                }
+                if (!string.IsNullOrEmpty(location) && !location.StartsWith("http"))
+                {
+                    location = $"{baseUrl.TrimEnd('/')}{location}";
+                }
+
+                long offset = 0;
+                var headReq = new HttpRequestMessage(HttpMethod.Head, location);
+                headReq.Headers.Add("Tus-Resumable", "1.0.0");
+                headReq.Headers.Add("X-Auth", _token);
+                var headResp = await http.SendAsync(headReq);
+                if (headResp.IsSuccessStatusCode && headResp.Headers.Contains("Upload-Offset"))
+                {
+                    var val = headResp.Headers.GetValues("Upload-Offset").FirstOrDefault();
+                    if (long.TryParse(val, out var parsed)) offset = parsed;
+                }
+
+                using var fs = System.IO.File.OpenRead(path);
+                fs.Seek(offset, SeekOrigin.Begin);
+
+                var buffer = new byte[chunkSize];
+                while (offset < fileSize)
+                {
+                    var toRead = (int)Math.Min(chunkSize, fileSize - offset);
+                    var read = await fs.ReadAsync(buffer, 0, toRead);
+                    if (read == 0) break;
+
+                    var patchReq = new HttpRequestMessage(new HttpMethod("PATCH"), location)
+                    {
+                        Content = new ByteArrayContent(buffer, 0, read)
+                    };
+                    patchReq.Content.Headers.ContentType = new MediaTypeHeaderValue("application/offset+octet-stream");
+                    patchReq.Headers.Add("Tus-Resumable", "1.0.0");
+                    patchReq.Headers.Add("Upload-Offset", offset.ToString());
+                    patchReq.Headers.Add("X-Auth", _token);
+
+                    var patchResp = await http.SendAsync(patchReq);
+                    if (!patchResp.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase}");
+                        var error = await patchResp.Content.ReadAsStringAsync();
+                        throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
+                    }
+
+
+                    if (patchResp.Headers.Contains("Upload-Offset"))
+                    {
+                        var newOffStr = patchResp.Headers.GetValues("Upload-Offset").FirstOrDefault();
+                        if (long.TryParse(newOffStr, out var newOff)) offset = newOff;
+                        else offset += read;
+                    }
+                    else
+                    {
+                        offset += read;
+                    }
+                    // to upodate progress bar or log
+                    Console.WriteLine($"Uploaded up to offset {offset}/{fileSize}");
+                    double progres = (double)offset / fileSize * 100;
+                    await popup.UpdateProgrsBar(progres);
+                }
+                await popup.UpdateProgrsBar(100.0f);
+                Console.WriteLine("Upload finished (or reached reported Upload-Length).");
+
+
+            }
+            return true;
+        }
+
+        
+
+
+        #endregion
+
     }
 }

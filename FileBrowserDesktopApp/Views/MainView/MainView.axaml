@@ -12,6 +12,7 @@
 					  CanUserResizeColumns="True"
 					  GridLinesVisibility="Vertical"
 					  IsReadOnly="True"
+					  x:Name="DataGrid"
 					  SelectionMode="Single"
 					  SelectedItem="{Binding SelectedItem, Mode=TwoWay}" 
 					  DoubleTapped="DataGrid_DoubleTapped"

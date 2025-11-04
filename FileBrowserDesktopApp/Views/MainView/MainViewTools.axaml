@@ -11,8 +11,8 @@
 		<TextBlock  HorizontalAlignment="Left"
 					VerticalAlignment="Center" Text="{Binding Path}"/>
 		<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,15,0">
-			<Button  HorizontalAlignment="Right">Test</Button>
-			<Button  HorizontalAlignment="Right">Test1</Button>
+			<Button  x:Name="UploadButton" Click="UploadButton_Click" HorizontalAlignment="Right">Upload</Button>
+			<Button  x:Name="CreatFolder" Click="CreatFolder_Click" HorizontalAlignment="Right">Test1</Button>
 		</StackPanel>
 	</Grid>
 

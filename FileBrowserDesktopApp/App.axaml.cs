@@ -23,6 +23,8 @@ namespace FileBrowserDesktopApp
             services.AddSingleton<Application>(this);
             services.AddSingleton<IFileBrowserService, FileBrowserService>();
             services.AddSingleton<IDialogManager, DialogManager>();
+            services.AddSingleton<IUploadService, UploadService>();
+            services.AddSingleton<IDonwloadService, DownloadService>();
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainViewTools>();
             services.AddSingleton<MainView>();

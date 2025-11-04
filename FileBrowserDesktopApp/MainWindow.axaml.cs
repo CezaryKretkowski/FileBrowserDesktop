@@ -132,6 +132,7 @@ namespace FileBrowserDesktopApp
                 }
 
             }
+            _currentNode = null;
             await RefreshNodes();
             await RefreshData();
 
@@ -192,21 +193,13 @@ namespace FileBrowserDesktopApp
         }
         private async void Button_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
-            var random = new Random();
-            int reason = random.Next(1,3);
-            var popup = _dialogManager.GetPopupNotyfication(reason);
+     
+            this.IsEnabled = false;
 
-            if (!popup.IsOpen)
-            {
-                await popup.ShowPopup();
-                await Task.Delay(2000);
-               
-                await popup.UpdatePopUpMessage("Closing");
-                await Task.Delay(2000);
-                await popup.ClosePopup();
-            }
+            await Refreash();
 
-            //await Refreash();
+     
+            this.IsEnabled = true;
         }
         #region INotifyPropertyChanged Implementation
         public new event PropertyChangedEventHandler? PropertyChanged;
@@ -216,6 +209,8 @@ namespace FileBrowserDesktopApp
         private async void TreeView_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
 
+            if (e.AddedItems.Count == 0)
+                return;
             var node = e.AddedItems[0] as MenuNode;
             if (node != null)
             {
@@ -223,10 +218,11 @@ namespace FileBrowserDesktopApp
                 OnCurrentItemChanged();
                 await RefreshData();
             }
+
         }
         #endregion
         //TO do zrobiæ zanika nie snack bara i ogrnaæ d jakoœ uploadowanie. dodatkowa dopilnoaæ zavijanie zadaniñ przy zamyknaiu okna jakiœ message box czy napenow 
-        
+
 
 
     }
