@@ -11,5 +11,8 @@ namespace FileBrowserDesktopApp.Services
     {
         Task<bool> UploadFileDilog(Visual sender, string destinationPath);
         Task<bool> UploadFile(string path, string destinationPath);
+
+        Task<bool> UploadFolderDilog(Visual sender, string destinationPath);
+        
     }
 }

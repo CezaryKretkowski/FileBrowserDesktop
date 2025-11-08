@@ -406,7 +406,146 @@ namespace FileBrowserDesktopApp.Services.Impl
             return true;
         }
 
-        
+
+        public async Task<bool> OnUploadFileTask(string path, string destinationPath)
+        {
+            Console.WriteLine($"Uploading file {path} to {destinationPath}");
+            int chunkSize = 5 * 1024 * 1024;
+            var name = System.IO.Path.GetFileName(path);
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            StreamContent? streamContent = null;
+
+            var fileStream = System.IO.File.OpenRead(path);
+            streamContent = new StreamContent(fileStream);
+
+            if (streamContent == null)
+                return false;
+
+
+            Console.WriteLine($"File name: {settings.ServerUrl + _resources + "/" + destinationPath + "/" + name}");
+
+
+            var baseUrl = settings.ServerUrl;
+            var fileName = destinationPath + "/" + name;
+
+            using (var http = new HttpClient())
+            {
+                // note : FileBrowser API tus trzeba urzyć request jest do tworzneia plików .
+                http.DefaultRequestHeaders.Add("Tus-Resumable", "1.0.0");
+                http.DefaultRequestHeaders.Add("X-Auth", _token);
+                foreach (var item in settings.AdditionalHeaders)
+                {
+                    http.DefaultRequestHeaders.Add(item.Key, item.Value);
+                }
+                var fileInfo = new FileInfo(path);
+                var fileSize = fileInfo.Length;
+                var meta = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
+                Console.WriteLine($"Uploading file {baseUrl.TrimEnd('/')}/api/tus/{fileName}");
+                var createReq = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/api/tus{fileName}");
+                createReq.Headers.Add("Tus-Resumable", "1.0.0");
+                createReq.Headers.Add("Upload-Length", fileSize.ToString());
+                createReq.Headers.Add("Upload-Metadata", $"filename {meta}");
+                createReq.Headers.Add("X-Auth", _token);
+
+                var createResp = await http.SendAsync(createReq);
+                if (!createResp.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
+                    var error = await createResp.Content.ReadAsStringAsync();
+                    throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} {error}");
+
+                }
+
+
+                var location = createResp.Headers.Location?.ToString();
+                if (string.IsNullOrEmpty(location))
+                {
+
+                    if (createResp.Headers.TryGetValues("Location", out var locs))
+                        location = locs.FirstOrDefault();
+                }
+                if (!string.IsNullOrEmpty(location) && !location.StartsWith("http"))
+                {
+                    location = $"{baseUrl.TrimEnd('/')}{location}";
+                }
+
+                long offset = 0;
+                var headReq = new HttpRequestMessage(HttpMethod.Head, location);
+                headReq.Headers.Add("Tus-Resumable", "1.0.0");
+                headReq.Headers.Add("X-Auth", _token);
+                var headResp = await http.SendAsync(headReq);
+                if (headResp.IsSuccessStatusCode && headResp.Headers.Contains("Upload-Offset"))
+                {
+                    var val = headResp.Headers.GetValues("Upload-Offset").FirstOrDefault();
+                    if (long.TryParse(val, out var parsed)) offset = parsed;
+                }
+
+                using var fs = System.IO.File.OpenRead(path);
+                fs.Seek(offset, SeekOrigin.Begin);
+
+                var buffer = new byte[chunkSize];
+                while (offset < fileSize)
+                {
+                    var toRead = (int)Math.Min(chunkSize, fileSize - offset);
+                    var read = await fs.ReadAsync(buffer, 0, toRead);
+                    if (read == 0) break;
+
+                    var patchReq = new HttpRequestMessage(new HttpMethod("PATCH"), location)
+                    {
+                        Content = new ByteArrayContent(buffer, 0, read)
+                    };
+                    patchReq.Content.Headers.ContentType = new MediaTypeHeaderValue("application/offset+octet-stream");
+                    patchReq.Headers.Add("Tus-Resumable", "1.0.0");
+                    patchReq.Headers.Add("Upload-Offset", offset.ToString());
+                    patchReq.Headers.Add("X-Auth", _token);
+
+                    var patchResp = await http.SendAsync(patchReq);
+                    if (!patchResp.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase}");
+                        var error = await patchResp.Content.ReadAsStringAsync();
+                        throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
+                    }
+
+
+                    if (patchResp.Headers.Contains("Upload-Offset"))
+                    {
+                        var newOffStr = patchResp.Headers.GetValues("Upload-Offset").FirstOrDefault();
+                        if (long.TryParse(newOffStr, out var newOff)) offset = newOff;
+                        else offset += read;
+                    }
+                    else
+                    {
+                        offset += read;
+                    }
+                    // to upodate progress bar or log
+                    Console.WriteLine($"Uploaded up to offset {offset}/{fileSize}");
+                    double progres = (double)offset / fileSize * 100;
+                   
+                }
+                
+                Console.WriteLine("Upload finished (or reached reported Upload-Length).");
+
+
+            }
+            return true;
+        }
+
+
 
 
         #endregion

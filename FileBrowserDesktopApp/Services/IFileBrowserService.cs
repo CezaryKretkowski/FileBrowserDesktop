@@ -18,6 +18,7 @@ namespace FileBrowserDesktopApp.Services
         public Task<List<MenuNode>> GetMenuNodes(Settings settings);
         //Task<bool> SaveFileDialog(Visual sender,Item item);
         Task<bool> OnUploadFileTask(string path, string destinationPath, PopupNotyfication popup);
+        Task<bool> OnUploadFileTask(string path, string destinationPath);
         Task<bool> DownloadFile(DownloadModel downloadModel, PopupNotyfication popup);
         Task<bool> CreateFolder(string path, string folderName);
         Task<bool> IsFolderExist(string path);

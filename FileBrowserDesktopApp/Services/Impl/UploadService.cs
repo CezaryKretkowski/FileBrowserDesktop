@@ -28,30 +28,44 @@ namespace FileBrowserDesktopApp.Services.Impl
             _serviceProvider = serviceProvider;
             _fileBrowserService = fileBrowserService;
         }
-        private List<string> GetAllDirectoriesStructure(string path, string currentDirectoryName)
+        private Dictionary<string, string> GetFileStructure(List<string> files, string mainDir)
+        {
+            var fileStructure = new Dictionary<string, string>();
+
+            foreach (var item in files)
+            {
+                string fixedPath = item.Replace('\\', '/');
+                var desinationPath = fixedPath.Substring(fixedPath.IndexOf(mainDir));
+                var filName = Path.GetFileName(fixedPath);
+                var dirPath = desinationPath.Substring(0, desinationPath.Length - filName.Length).TrimEnd('/');
+                fileStructure.Add(fixedPath, dirPath);
+            }
+            return fileStructure;
+        }
+        private List<string> GetAllDirectoriesStructure(string path, string currentDirectoryName, List<string> files)
         {
             var directories = new List<string>();
-
+            files.AddRange(Directory.GetFiles(path));
             foreach (var dir in Directory.GetDirectories(path))
             {
                 var dirInfo = new DirectoryInfo(dir);
                 var dirPath = currentDirectoryName + "/" + dirInfo.Name;
                 directories.Add(dirPath);
-                directories.AddRange(GetAllDirectoriesStructure(dir, dirPath));
+                directories.AddRange(GetAllDirectoriesStructure(dir, dirPath,files));
             }
 
             return directories;
         }
-        private List<string> GetAllDirsStructure(string path)
+        private List<string> GetAllDirsStructure(string path, List<string> files)
         {
 
             var currentDirectory = new DirectoryInfo(path).Name;
-            var dirs = GetAllDirectoriesStructure(path, currentDirectory);
+            var dirs = GetAllDirectoriesStructure(path, currentDirectory, files);
             dirs.Insert(0, currentDirectory);
             return dirs;
         }
 
-        public async Task<bool> UploadFolder(string path, string destinationPath)
+        public async Task<bool> UploadFolder(string path, string destinationPath, PopupNotyfication popup)
         {
             var dirInfo = new DirectoryInfo(path);
             var dirName = dirInfo.Name;
@@ -64,11 +78,24 @@ namespace FileBrowserDesktopApp.Services.Impl
             {
                 throw new Exception("Folder already exist!");
             }
-            var directories = GetAllDirsStructure(path);
+            var files = new List<string>();
+            var directories = GetAllDirsStructure(path,files);
+            var fileStructure = GetFileStructure(files, dirName);
             foreach (var dirs in directories)
             {
                 await _fileBrowserService.CreateFolder(destinationPath, dirs);
             }
+            var progresStep = 100.0f / fileStructure.Count;
+            var currentProgres = 0.0f;
+            foreach (var file in fileStructure)
+            {
+                currentProgres += progresStep;
+                var destPath = destinationPath + "/" + file.Value;
+                await _fileBrowserService.OnUploadFileTask(file.Key, destinationPath+destPath);
+                await popup.UpdateProgrsBar(currentProgres);
+            }
+            await popup.UpdateProgrsBar(100.0f);
+         
 
             return true;
         }
@@ -96,7 +123,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     }
                     else
                     {
-                        await UploadFolder(file.SourcePath, file.DestinationPath);
+                        await UploadFolder(file.SourcePath, file.DestinationPath,popup);
                     }
                     lock (_lock)
                     {
@@ -162,6 +189,31 @@ namespace FileBrowserDesktopApp.Services.Impl
             if (file == null)
                 return false;
             var path = Uri.UnescapeDataString(file.Path.AbsolutePath);
+            if (!string.IsNullOrEmpty(destinationPath) && !destinationPath.StartsWith("/"))
+            {
+                destinationPath = "/" + destinationPath;
+            }
+            return await UploadFile(path, destinationPath);
+        }
+
+
+        public async Task<bool> UploadFolderDilog(Visual sender, string destinationPath)
+        {
+            var topLevel = TopLevel.GetTopLevel(sender);
+            if (topLevel == null)
+                return false;
+
+            var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select files to upload",
+                AllowMultiple = false
+
+            });
+            var folder = folders.FirstOrDefault();
+
+            if (folder == null)
+                return false;
+            var path = Uri.UnescapeDataString(folder.Path.AbsolutePath);
             if (!string.IsNullOrEmpty(destinationPath) && !destinationPath.StartsWith("/"))
             {
                 destinationPath = "/" + destinationPath;
