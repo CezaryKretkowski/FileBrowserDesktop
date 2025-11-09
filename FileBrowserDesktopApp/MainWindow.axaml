@@ -34,20 +34,25 @@
 				<Border Grid.Column="0" Margin="0">
 					<StackPanel Background="{DynamicResource PrimaryBackground}">
 						<TreeView
+						x:Name="TreeView"
 						ItemsSource="{Binding Nodes}"
 						SelectedItem="{Binding CurrentNode}"
 						SelectionChanged="TreeView_SelectionChanged"
 						>
 
 							<TreeView.ItemTemplate>
+
 								<TreeDataTemplate
 								x:DataType="vm:MenuNode"
 								ItemsSource="{Binding SubNodes}">
+
 									<StackPanel Orientation="Horizontal" HorizontalAlignment="Left" >
 										<Image Source="{Binding IconBitmap}" Width="20" Height="20" Margin="0,0,5,0"/>
 										<TextBlock Text="{Binding Title}" />
 									</StackPanel>
+
 								</TreeDataTemplate>
+
 							</TreeView.ItemTemplate>
 						</TreeView>
 					</StackPanel>

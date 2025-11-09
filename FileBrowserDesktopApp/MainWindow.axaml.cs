@@ -1,5 +1,6 @@
-using Avalonia;
+ï»¿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -67,6 +68,7 @@ namespace FileBrowserDesktopApp
         }
             ;
             this.DataContext = this;
+            TreeView.AddHandler(TreeViewItem.ExpandedEvent, TreeViewItem_Expanded);
 
         }
 
@@ -159,11 +161,12 @@ namespace FileBrowserDesktopApp
                 if (resources != null)
                 {
                     _nodes.Clear();
-                    var list = await _fileBrowserService.GetMenuNodes(_securityService.CurrentSetings!);
-                    var homeNode = new MenuNode("Home", new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))))
+                    
+                    var homeNode = new MenuNode("Home", new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
+                    if (resources.NumDirs > 0)
                     {
-                        SubNodes = new ObservableCollection<MenuNode>(list)
-                    };
+                        homeNode.AddDummy();
+                    }
                     _nodes.Add(homeNode);
                     OnPropertyChanged(nameof(Nodes));
                 }
@@ -173,6 +176,27 @@ namespace FileBrowserDesktopApp
                 await _dialogManager.ShowMessageBox($"Error geting data: {e.Message}", InformationType.Error);
             }
 
+        }
+
+        private async void TreeViewItem_Expanded(object? sender, RoutedEventArgs e)
+        {
+           // Console.WriteLine("OnExpand"+e.Source);
+            if (e.Source is TreeViewItem treeViewItem && treeViewItem.DataContext is MenuNode node)
+            {
+                var nodes = await _fileBrowserService.GetMenuNodes(_securityService.CurrentSetings!,node.Path);
+
+                if (!node.IsLoaded)
+                {
+                    node.SubNodes.Clear();
+                    foreach (var item in nodes)
+                    {
+                        node.SubNodes.Add(item);
+                    }
+                    node.IsLoaded = true;
+                }
+
+                //OnPropertyChanged(nameof(Nodes));
+            }
         }
 
         private async Task ShowSettingsDialog()
@@ -224,7 +248,7 @@ namespace FileBrowserDesktopApp
 
         }
         #endregion
-        //TO do zrobiæ zanika nie snack bara i ogrnaæ d jakoœ uploadowanie. dodatkowa dopilnoaæ zavijanie zadaniñ przy zamyknaiu okna jakiœ message box czy napenow 
+        //TO do zrobiÄ‡ zanika nie snack bara i ogrnaÄ‡ d jakoÅ› uploadowanie. dodatkowa dopilnoaÄ‡ zavijanie zadaniÅ„ przy zamyknaiu okna jakiÅ› message box czy napenow 
 
 
 

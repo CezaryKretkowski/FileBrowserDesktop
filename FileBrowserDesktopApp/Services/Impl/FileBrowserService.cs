@@ -34,39 +34,29 @@ namespace FileBrowserDesktopApp.Services.Impl
         {
             _serviceProvider = serviceProvider;
         }
-        private async Task<MenuNode> BuildMenuNode(Item item, Settings settings)
-        {
-            var node = new MenuNode(item.Name, new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
-            node.Path = item.Path;
-            var items = await GetResources(settings, item.Path);
-            var list = new List<MenuNode>();
-            if (items != null && items.Items.Any(x => x.IsDir == true))
-            {
-                foreach (var folder in items.Items.Where(x => x.IsDir == true))
-                {
-                    var subNode = await BuildMenuNode(folder, settings);
-                    list.Add(subNode);
-                }
-            }
-            node.SubNodes = new ObservableCollection<MenuNode>(list);
-            return node;
-        }
-        public async Task<List<MenuNode>> GetMenuNodes(Settings settings)
+      
+        public async Task<List<MenuNode>> GetMenuNodes(Settings settings, string path)
         {
             var stopwach = new Stopwatch();
             stopwach.Start();
-            var resources = await GetResources(settings);
+            var resources = await GetResources(settings,path);
+            var list = new List<MenuNode>();
             if (resources == null)
             {
-                return new List<MenuNode>();
+                return list;
             }
-            var list = new List<MenuNode>();
+            
             foreach (var item in resources.Items.Where(x => x.IsDir == true))
             {
-                list.Add(await BuildMenuNode(item, settings));
+                var res = await GetResources(settings,"/"+ item.Path+"/");
+                var node = new MenuNode(item.Name, new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
+                node.Path = item.Path;
+                if (res?.NumDirs > 0)
+                    node.AddDummy();
+                list.Add(node);
             }
             stopwach.Stop();
-            Console.WriteLine($"{stopwach.ElapsedMilliseconds}");
+
             return list;
         }
 

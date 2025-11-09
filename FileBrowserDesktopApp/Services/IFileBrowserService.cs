@@ -15,7 +15,7 @@ namespace FileBrowserDesktopApp.Services
         public Task<bool> Login(Settings settings);
         public bool IsAutenticated();
         public Task<ResourcesResponseModel?> GetResources(Settings settings, string? path = null);
-        public Task<List<MenuNode>> GetMenuNodes(Settings settings);
+        public Task<List<MenuNode>> GetMenuNodes(Settings settings,string path);
         //Task<bool> SaveFileDialog(Visual sender,Item item);
         Task<bool> OnUploadFileTask(string path, string destinationPath, PopupNotyfication popup);
         Task<bool> OnUploadFileTask(string path, string destinationPath);
