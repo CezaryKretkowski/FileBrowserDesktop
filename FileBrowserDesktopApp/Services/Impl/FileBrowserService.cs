@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
@@ -52,6 +53,8 @@ namespace FileBrowserDesktopApp.Services.Impl
         }
         public async Task<List<MenuNode>> GetMenuNodes(Settings settings)
         {
+            var stopwach = new Stopwatch();
+            stopwach.Start();
             var resources = await GetResources(settings);
             if (resources == null)
             {
@@ -62,6 +65,8 @@ namespace FileBrowserDesktopApp.Services.Impl
             {
                 list.Add(await BuildMenuNode(item, settings));
             }
+            stopwach.Stop();
+            Console.WriteLine($"{stopwach.ElapsedMilliseconds}");
             return list;
         }
 
@@ -180,6 +185,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var response = await http.SendAsync(request);
                 if (!response.IsSuccessStatusCode)
                 {
+                    
                     throw new Exception($"Error creating folder: {(int)response.StatusCode} {response.RequestMessage}");
                 }
                 else { 

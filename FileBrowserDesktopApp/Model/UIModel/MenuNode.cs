@@ -17,6 +17,8 @@ namespace FileBrowserDesktopApp.Model.UIModel
         public string Title { get; }
         public string Path { get; set; } = string.Empty;
         public Bitmap IconBitmap{ get; set; } = new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/file.png")));
+        public bool IsLoaded { get; set; } = false; // <- nowość
+        public bool HasDummyChild => SubNodes?.Count == 1 && SubNodes[0].Title == "Loading...";
 
         public MenuNode(string title)
         {
@@ -41,6 +43,11 @@ namespace FileBrowserDesktopApp.Model.UIModel
             Title = title;
             SubNodes = new ObservableCollection<MenuNode>();
             IconBitmap = bitmap;
+        }
+        public void AddDummy()
+        {
+            SubNodes?.Clear();
+            SubNodes?.Add(new MenuNode("Loading...", IconBitmap));
         }
     }
 }

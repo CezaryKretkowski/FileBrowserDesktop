@@ -5,6 +5,7 @@ using FileBrowserDesktopApp.Services;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
@@ -59,7 +60,31 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
 
     private async void CreatFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        await _fileBrowserService.CreateFolder(_path, "test");
+        var dilog = new StringValueDialog();
+        await _dialogService.ShowDialog(dilog, "Create folder", async (x) => {
+            if (string.IsNullOrEmpty(dilog.Value.Text)) {
+                x.PreventClose = true;
+                await _dialogService.ShowMessageBox("Folder name canot be null!", Model.InformationType.Error);
+                return;
+            }
+            var name = dilog.Value.Text;
+            if (MainView.Items.Any(x => x.Name == name)) {
+                x.PreventClose = true;
+                await _dialogService.ShowMessageBox($"Folder called: {name} already exist!", Model.InformationType.Error);
+                return;
+            }
+
+            try
+            {
+                
+                await _fileBrowserService.CreateFolder(_path, name);
+            }
+            catch (Exception ex) {
+                x.PreventClose = true;
+                await _dialogService.ShowMessageBox(ex.Message, Model.InformationType.Error);
+            }
+
+        });
     }
 
     #region INotifyPropertyChanged Implementation

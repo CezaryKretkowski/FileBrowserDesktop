@@ -12,6 +12,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
@@ -61,9 +62,9 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         _uploadService = App.Services.GetRequiredService<IUploadService>();
         ((MainViewTools)_toolBar).MainView = this;
         DataContext = this;
-        DockPanel.AddHandler(DragDrop.DragEnterEvent,OnDrageEnter);
-        DockPanel.AddHandler(DragDrop.DropEvent,OnDrop);
-        DockPanel.AddHandler(DragDrop.DragLeaveEvent,OnDrageLeve);
+        DockPanel.AddHandler(DragDrop.DragEnterEvent, OnDrageEnter);
+        DockPanel.AddHandler(DragDrop.DropEvent, OnDrop);
+        DockPanel.AddHandler(DragDrop.DragLeaveEvent, OnDrageLeve);
     }
 
     public object? ToolBar => _toolBar;
@@ -96,7 +97,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
     {
         await Dispatcher.UIThread.InvokeAsync(async () =>
         {
-           await RefreashData(CurrentPath);
+            await RefreashData(CurrentPath);
         });
     }
 
@@ -123,7 +124,8 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
 
     #region DragEndDrop 
 
-    private async Task OnDrop(object? sender, DragEventArgs args) {
+    private async Task OnDrop(object? sender, DragEventArgs args)
+    {
         if (args.Data.Contains(DataFormats.Files))
         {
             var files = args.Data.GetFiles();
@@ -138,7 +140,8 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         }
         OnDrageLeve(this, args);
     }
-    private void OnDrageEnter(object? sender, DragEventArgs args) { 
+    private void OnDrageEnter(object? sender, DragEventArgs args)
+    {
         DropZone.IsVisible = true;
         DataGrid.IsVisible = false;
 
@@ -154,6 +157,41 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         OnPropertyChanged(nameof(DataGrid));
         OnPropertyChanged(nameof(DataGrid));
     }
+ #endregion
+    private async void RenameItem_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (SelectedItem == null)
+            return;
+        var dilog = new StringValueDialog();
+        dilog.Value.Text = SelectedItem.Name;
+        await _dialogManager.ShowDialog(dilog, "Rename", async (x) => {
+            if (string.IsNullOrEmpty(dilog.Value.Text))
+            {
+                x.PreventClose = true;
+                await _dialogManager.ShowMessageBox("File name canot be null!", Model.InformationType.Error);
+                return;
+            }
+            var name = dilog.Value.Text;
+            if (Items.Any(x => x.Name == name))
+            {
+                x.PreventClose = true;
+                await _dialogManager.ShowMessageBox($"File called: {name} already exist!", Model.InformationType.Error);
+                return;
+            }
 
-    #endregion
+            try
+            {
+
+               
+            }
+            catch (Exception ex)
+            {
+                x.PreventClose = true;
+                await _dialogManager.ShowMessageBox(ex.Message, Model.InformationType.Error);
+            }
+
+        });
+    }
+
+   
 }
