@@ -56,13 +56,13 @@ namespace FileBrowserDesktopApp.Services.Impl
 
             return directories;
         }
-        private List<string> GetAllDirsStructure(string path, List<string> files)
+        private List<string> GetAllDirsAndFileStructure(string path)
         {
-
+            var files = new List<string>();
             var currentDirectory = new DirectoryInfo(path).Name;
             var dirs = GetAllDirectoriesStructure(path, currentDirectory, files);
             dirs.Insert(0, currentDirectory);
-            return dirs;
+            return files;
         }
 
         public async Task<bool> UploadFolder(string path, string destinationPath, PopupNotyfication popup)
@@ -78,20 +78,19 @@ namespace FileBrowserDesktopApp.Services.Impl
             {
                 throw new Exception("Folder already exist!");
             }
-            var files = new List<string>();
-            var directories = GetAllDirsStructure(path,files);
+
+            var files = GetAllDirsAndFileStructure(path);
             var fileStructure = GetFileStructure(files, dirName);
-            foreach (var dirs in directories)
-            {
-                await _fileBrowserService.CreateFolder(destinationPath, dirs);
-            }
+
             var progresStep = 100.0f / fileStructure.Count;
             var currentProgres = 0.0f;
+
             foreach (var file in fileStructure)
             {
+
                 currentProgres += progresStep;
                 var destPath = destinationPath + "/" + file.Value;
-                await _fileBrowserService.OnUploadFileTask(file.Key, destinationPath+destPath);
+                await _fileBrowserService.OnUploadFileTask(file.Key, destPath);
                 await popup.UpdateProgrsBar(currentProgres);
             }
             await popup.UpdateProgrsBar(100.0f);
@@ -103,7 +102,7 @@ namespace FileBrowserDesktopApp.Services.Impl
         {
             int count = UploadFiles.Count;
             UploadModel? file;
-
+            var mainview= _serviceProvider.GetRequiredService<MainView>();
 
             try
             {
@@ -132,8 +131,11 @@ namespace FileBrowserDesktopApp.Services.Impl
                     }
                     popup.UpdatePopUpMessage($"Upload file {_currentUpload}/{_queCountUpload}").Wait();
                 }
+                await mainview.TryRefreash();
                 await popup.UpdatePopUpMessage($"Total uploaded files {_currentUpload - 1}!");
                 await popup.ClosePopup();
+                
+
             }
             catch (Exception ex)
             {
@@ -141,7 +143,8 @@ namespace FileBrowserDesktopApp.Services.Impl
                 _queCountUpload = 0;
                 UploadFiles.Clear();
                 await popup.ClosePopup();
-                throw new Exception(ex.Message, ex);
+        
+                throw new Exception(ex.Message);
             }
             return true;
         }
@@ -152,7 +155,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             var popup = dialogService.GetPopupNotyfication(PopupReasonEnum.Upload);
             //dodajemy do listy
             var upload = new UploadModel { SourcePath = path, DestinationPath = destinationPath };
-
+            var view = _serviceProvider.GetRequiredService<MainView>();
 
             lock (_lock)
             {
@@ -163,7 +166,16 @@ namespace FileBrowserDesktopApp.Services.Impl
                 await popup.ShowPopup();
                 _currentUpload = 1;
                 _queCountUpload = 0;
-                _UploadTask = Task.Run(() => OnUploadFile(popup));
+                _UploadTask = Task.Run(() => OnUploadFile(popup)).ContinueWith(async (t) => {
+                    
+                    if (t.Exception != null) {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+                        {
+                            await dialogService.ShowMessageBox(t.Exception.InnerException?.Message ?? "Unknown error during upload", InformationType.Error);
+                        });
+                    }
+                
+                }, TaskScheduler.FromCurrentSynchronizationContext());
             }
             _queCountUpload++;
             await popup.UpdatePopUpMessage($"Uploading file {_currentUpload}/{_queCountUpload}");

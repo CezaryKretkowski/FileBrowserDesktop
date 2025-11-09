@@ -325,9 +325,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var createResp = await http.SendAsync(createReq);
                 if (!createResp.IsSuccessStatusCode)
                 {
-                    Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
-                    var error = await createResp.Content.ReadAsStringAsync();
-                    throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} {error}");
+                    //Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
+                   // var error = await createResp.Content.ReadAsStringAsync();
+                    throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} ");
 
                 }
 
@@ -464,8 +464,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var createResp = await http.SendAsync(createReq);
                 if (!createResp.IsSuccessStatusCode)
                 {
-                    Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
+                    
                     var error = await createResp.Content.ReadAsStringAsync();
+                    
                     throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} {error}");
 
                 }

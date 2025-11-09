@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Services;
@@ -84,7 +85,13 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         }
     }
 
-
+    public async Task TryRefreash()
+    {
+        await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+           await RefreashData(CurrentPath);
+        });
+    }
 
     private async void DataGrid_DoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
     {
