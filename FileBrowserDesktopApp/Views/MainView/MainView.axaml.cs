@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp;
@@ -24,6 +26,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
     private readonly ISecurityService _securityService;
     private readonly IDonwloadService _donwloadService;
     private readonly IDialogManager _dialogManager;
+    private readonly IUploadService _uploadService;
 
     public Item? SelectedItem { get; set; }
     public bool IsBlock { get => DataGrid.IsEnabled; set { DataGrid.IsEnabled = !value; OnPropertyChanged(nameof(DataGrid)); } }
@@ -55,8 +58,12 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         _securityService = App.Services.GetRequiredService<ISecurityService>();
         _dialogManager = App.Services.GetRequiredService<IDialogManager>();
         _donwloadService = App.Services.GetRequiredService<IDonwloadService>();
+        _uploadService = App.Services.GetRequiredService<IUploadService>();
         ((MainViewTools)_toolBar).MainView = this;
         DataContext = this;
+        DockPanel.AddHandler(DragDrop.DragEnterEvent,OnDrageEnter);
+        DockPanel.AddHandler(DragDrop.DropEvent,OnDrop);
+        DockPanel.AddHandler(DragDrop.DragLeaveEvent,OnDrageLeve);
     }
 
     public object? ToolBar => _toolBar;
@@ -113,4 +120,40 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
 
         await _donwloadService.SaveFileDialog(this, SelectedItem!);
     }
+
+    #region DragEndDrop 
+
+    private async Task OnDrop(object? sender, DragEventArgs args) {
+        if (args.Data.Contains(DataFormats.Files))
+        {
+            var files = args.Data.GetFiles();
+            if (files != null)
+            {
+                foreach (var file in files)
+                {
+                    var path = file.Path.LocalPath;
+                    await _uploadService.UploadFile(path, CurrentPath);
+                }
+            }
+        }
+        OnDrageLeve(this, args);
+    }
+    private void OnDrageEnter(object? sender, DragEventArgs args) { 
+        DropZone.IsVisible = true;
+        DataGrid.IsVisible = false;
+
+        OnPropertyChanged(nameof(DataGrid));
+        OnPropertyChanged(nameof(DataGrid));
+    }
+
+    private void OnDrageLeve(object? sender, DragEventArgs args)
+    {
+        DropZone.IsVisible = false;
+        DataGrid.IsVisible = true;
+
+        OnPropertyChanged(nameof(DataGrid));
+        OnPropertyChanged(nameof(DataGrid));
+    }
+
+    #endregion
 }

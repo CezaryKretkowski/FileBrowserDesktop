@@ -76,6 +76,7 @@ namespace FileBrowserDesktopApp
             base.OnOpened(e);
             try
             {
+                this.IsEnabled = false;
                 var settingsView = (SettingsView)_views["Settings"];
                 if (_securityService.IsSettingsFileExists())
                 {
@@ -83,9 +84,11 @@ namespace FileBrowserDesktopApp
                 }
 
                 await Refreash();
+                this.IsEnabled = true;
             }
             catch (Exception ex)
             {
+                this.IsEnabled = true;
                 await _dialogManager.ShowMessageBox($"Error opening settings dialog: {ex.Message}", InformationType.Error);
                 this.Close();
             }

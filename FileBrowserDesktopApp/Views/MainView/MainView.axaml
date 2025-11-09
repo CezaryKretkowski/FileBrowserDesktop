@@ -6,21 +6,21 @@
 			 xmlns:local="clr-namespace:FileBrowserDesktopApp"
 			 x:Class="FileBrowserDesktopApp.MainView"
 			 x:DataType="local:MainView">
-	<DockPanel LastChildFill="True" Background="{DynamicResource PrimaryBackground}">
-		<ScrollViewer>
+	<DockPanel x:Name="DockPanel" LastChildFill="True" DragDrop.AllowDrop="True"  Background="{DynamicResource PrimaryBackground}">
+		<ScrollViewer DockPanel.Dock="Top">
 			<DataGrid ItemsSource="{Binding Items}"
 					  CanUserResizeColumns="True"
 					  GridLinesVisibility="Vertical"
 					  IsReadOnly="True"
 					  x:Name="DataGrid"
 					  SelectionMode="Single"
-					  SelectedItem="{Binding SelectedItem, Mode=TwoWay}" 
+					  SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
 					  DoubleTapped="DataGrid_DoubleTapped"
 					  >
 
 				<DataGrid.Styles>
 					<Style Selector="DataGridRow" >
-						
+
 						<Setter Property="ContextMenu">
 							<Setter.Value>
 								<ContextMenu Opening="ContextMenu_Opening">
@@ -33,7 +33,7 @@
 					</Style>
 
 				</DataGrid.Styles>
-				
+
 				<DataGrid.Columns>
 					<DataGridTemplateColumn Header="Name">
 						<DataGridTemplateColumn.CellTemplate>
@@ -55,6 +55,18 @@
 				</DataGrid.Columns>
 			</DataGrid>
 		</ScrollViewer>
+		<Border x:Name="DropZone"
+				
+				IsVisible="False"
+				DockPanel.Dock="Top"
+				HorizontalAlignment="Stretch"
+				VerticalAlignment="Stretch">
+			<TextBlock x:Name="DropLabel"
+					   Text="Drop file or folder hear"
+					   Foreground="{DynamicResource PrimaryText}"
+					   HorizontalAlignment="Center"
+					   VerticalAlignment="Center" />
+		</Border>
 	</DockPanel>
 
 </UserControl>
