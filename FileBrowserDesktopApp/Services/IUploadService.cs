@@ -13,6 +13,7 @@ namespace FileBrowserDesktopApp.Services
         Task<bool> UploadFile(string path, string destinationPath);
 
         Task<bool> UploadFolderDilog(Visual sender, string destinationPath);
-        
+        bool IsTaskCompleted { get; }
+
     }
 }

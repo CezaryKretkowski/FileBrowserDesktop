@@ -18,5 +18,6 @@ namespace FileBrowserDesktopApp.Services
         
         Task<bool> SaveFileDialog(Visual sender, Item item);
         
+        bool IsTaskCompleted { get; }
     }
 }

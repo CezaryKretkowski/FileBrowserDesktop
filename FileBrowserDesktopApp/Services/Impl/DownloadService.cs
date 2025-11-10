@@ -22,6 +22,8 @@ namespace FileBrowserDesktopApp.Services.Impl
         private readonly IServiceProvider _serviceProvider;
         private readonly IFileBrowserService _fileBrowserService;
 
+        public bool IsTaskCompleted => _dowlandTask==null?true:_dowlandTask.IsCompleted;
+
         public DownloadService(IServiceProvider serviceProvider, IFileBrowserService fileBrowserService)
         {
             _serviceProvider = serviceProvider;

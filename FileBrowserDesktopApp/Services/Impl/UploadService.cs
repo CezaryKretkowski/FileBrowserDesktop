@@ -23,6 +23,8 @@ namespace FileBrowserDesktopApp.Services.Impl
         private readonly IServiceProvider _serviceProvider;
         private readonly IFileBrowserService _fileBrowserService;
 
+        public bool IsTaskCompleted => _UploadTask == null?true:_UploadTask.IsCompleted;
+
         public UploadService(IServiceProvider serviceProvider, IFileBrowserService fileBrowserService)
         {
             _serviceProvider = serviceProvider;

@@ -29,6 +29,7 @@ namespace FileBrowserDesktopApp
         private readonly IDialogManager _dialogManager;
         private readonly IThemeSrvice _themeService;
         private readonly IFileBrowserService _fileBrowserService;
+        private readonly IServiceProvider _serviceProvider;
         private ObservableCollection<MenuNode> _nodes;
         private ObservableCollection<MenuNode> _staticNodes;
         public IEnumerable<MenuNode>? Nodes => _nodes.Concat(_staticNodes);
@@ -53,6 +54,7 @@ namespace FileBrowserDesktopApp
             _fileBrowserService = App.Services.GetRequiredService<IFileBrowserService>();
             _views.Add("MainView", App.Services.GetRequiredService<MainView>());
             _views.Add("Settings", App.Services.GetRequiredService<SettingsView>());
+            _serviceProvider = App.Services.GetRequiredService<IServiceProvider>();
             ContentHost.Content = _views["MainView"];
             ToolHost.Content = _views["MainView"].ToolBar;
             SizeChanged += OnSizeChanged;
@@ -70,8 +72,24 @@ namespace FileBrowserDesktopApp
             this.DataContext = this;
             TreeView.AddHandler(TreeViewItem.ExpandedEvent, TreeViewItem_Expanded);
 
+            this.Closing += OnClose;
+
         }
 
+        public async void OnClose(object? sender,WindowClosingEventArgs args) { 
+            var uploadTask = _serviceProvider.GetRequiredService<IUploadService>().IsTaskCompleted;
+            var downloadTask = _serviceProvider.GetRequiredService<IDonwloadService>().IsTaskCompleted;
+
+            if (uploadTask && downloadTask)
+            {
+                return;
+            }
+            args.Cancel = true;
+            var cancelTask = await _dialogManager.ShowYesOrNoMessageBox("There are tasks running in the background, are you sure you want to close the application?");
+            if (cancelTask) { 
+                Close();
+            }      
+        }
         protected override async void OnOpened(EventArgs e)
         {
 
