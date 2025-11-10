@@ -7,6 +7,7 @@
 		mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 		x:Class="FileBrowserDesktopApp.MainWindow"
 		x:DataType="local:MainWindow"
+		Icon="Assets/Icons/icon.ico"
 		Title="FileBrowserDesktopApp">
 
 
