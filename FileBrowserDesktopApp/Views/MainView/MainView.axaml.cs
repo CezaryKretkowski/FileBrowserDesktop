@@ -157,42 +157,49 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         OnPropertyChanged(nameof(DataGrid));
         OnPropertyChanged(nameof(DataGrid));
     }
- #endregion
+    #endregion
     private async void RenameItem_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (SelectedItem == null)
             return;
         var dilog = new StringValueDialog();
         dilog.Value.Text = SelectedItem.Name;
-        await _dialogManager.ShowDialog(dilog, "Rename", async (x) => {
-            if (string.IsNullOrEmpty(dilog.Value.Text))
-            {
-                x.PreventClose = true;
-                await _dialogManager.ShowMessageBox("File name canot be null!", Model.InformationType.Error);
-                return;
-            }
-            var name = dilog.Value.Text;
-            if (Items.Any(x => x.Name == name))
-            {
-                x.PreventClose = true;
-                await _dialogManager.ShowMessageBox($"File called: {name} already exist!", Model.InformationType.Error);
-                return;
-            }
+        var refreash = await _dialogManager.ShowDialog(dilog, "Rename", async (x) =>
+                       {
+                           if (string.IsNullOrEmpty(dilog.Value.Text))
+                           {
+                               x.PreventClose = true;
+                               await _dialogManager.ShowMessageBox("File name canot be null!", Model.InformationType.Error);
+                               return;
+                           }
+                           var name = dilog.Value.Text;
+                           if (Items.Any(x => x.Name == name))
+                           {
+                               x.PreventClose = true;
+                               await _dialogManager.ShowMessageBox($"File called: {name} already exist!", Model.InformationType.Error);
+                               return;
+                           }
 
-            try
-            {
-                var destPath = !CurrentPath.EndsWith("/") ? CurrentPath + "/" : CurrentPath;
-                await _fileBrowserService.RenameFile(SelectedItem, destPath + name);
-            }
-            catch (Exception ex)
-            {
-                x.PreventClose = true;
-                await _dialogManager.ShowMessageBox(ex.Message, Model.InformationType.Error);
-            }
+                           try
+                           {
+                               var destPath = !CurrentPath.EndsWith("/") ? CurrentPath + "/" : CurrentPath;
+                               await _fileBrowserService.RenameFile(SelectedItem, destPath + name);
+                           }
+                           catch (Exception ex)
+                           {
+                               x.PreventClose = true;
+                               await _dialogManager.ShowMessageBox(ex.Message, Model.InformationType.Error);
+                           }
 
-        });
-        await RefreashData(CurrentPath);
+                       });
+        if (refreash)
+            await RefreashData(CurrentPath);
     }
 
-   
+    private async void Delete_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (SelectedItem == null)
+            return;
+        var delete = await _dialogManager.ShowYesOrNoMessageBox("Are you sure you want to delete the selected item?");
+    }
 }

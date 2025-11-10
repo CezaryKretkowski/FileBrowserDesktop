@@ -90,9 +90,20 @@ namespace FileBrowserDesktopApp.Services.Impl
             return  GetPopupNotyfication((int)reason);
         }
 
-        public Task<bool> ShowYesOrNoMessageBox(string text)
+        public async Task<bool> ShowYesOrNoMessageBox(string text, InformationType informationType = InformationType.Warning)
         {
-            throw new NotImplementedException();
+            var dialog = _serviceProvider.GetRequiredService<Dialog>();
+            var messagebox = _serviceProvider.GetRequiredService<MessageBox>();
+            messagebox.Message = text;
+            dialog.View.Content = messagebox;
+            dialog.Title = informationType.ToCaption();
+            
+            dialog.SetTitleColor(informationType);
+            dialog.OkButton.Content = "Yes";
+            dialog.CancelButton.Content = "No";
+            var root = _serviceProvider.GetRequiredService<MainWindow>();
+            return await dialog.ShowDialog<bool>(root);
+            
         }
 
         

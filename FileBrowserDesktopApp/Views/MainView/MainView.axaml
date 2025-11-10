@@ -27,7 +27,7 @@
 									<MenuItem x:Name="OpenMenuItem" Header="Open" Click="OpenMenuItem_Click"/>
 									<MenuItem x:Name="DownlaoadMenuItem" Header="Download" Click="DownlaoadMenuItem_Click"/>
 									<MenuItem x:Name="RenameItem" Header="Rename" Click="RenameItem_Click"></MenuItem>
-									<MenuItem Header="Delete"/>
+									<MenuItem x:Name="Delete" Click="Delete_Click" Header="Delete"/>
 								</ContextMenu>
 							</Setter.Value>
 						</Setter>

@@ -21,10 +21,11 @@
 			<StackPanel Margin="5">
 				<ContentControl  x:Name="View"/>
 				<Grid Margin="0,15,0,0"  MinWidth="200" ColumnDefinitions="*">
-					<UniformGrid Columns="2" HorizontalAlignment="Right">
+					<UniformGrid x:Name="DialogButons" Columns="2" HorizontalAlignment="Right">
 						<Button HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="OkButton" Content="Ok" Click="OnOk" />
 						<Button HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" x:Name="CancelButton" Content="Cancel" Click="OnCancel" />
 					</UniformGrid>
+					<Button HorizontalAlignment="Right" IsVisible="False" x:Name="MessegeBoxOk" Click="MessegeBoxOk_Click">Ok</Button>
 				</Grid>
 			</StackPanel>
 		</StackPanel>
