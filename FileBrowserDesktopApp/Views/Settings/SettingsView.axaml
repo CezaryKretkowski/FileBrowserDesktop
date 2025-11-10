@@ -46,6 +46,7 @@
 								  CanUserSortColumns="False"
 								  CanUserResizeColumns="False"
 								  CanUserReorderColumns="True"
+								  BeginningEdit="HeadersDataGrid_BeginningEdit"
 							      SelectionChanged="DataGrid_SelectionChanged"
 								  Background="{DynamicResource PrimaryBackground}"
 								  BorderThickness="1" BorderBrush="{DynamicResource Spliter}">
@@ -53,7 +54,7 @@
 								<DataGridTextColumn Header="Header" 
 													Binding="{Binding Key}"/>
 								<DataGridTextColumn Header="Value" 
-													Binding="{Binding Value}" />
+													Binding="{Binding ListValue}" />
 							</DataGrid.Columns>
 						</DataGrid>
 					</StackPanel>

@@ -16,6 +16,7 @@ namespace FileBrowserDesktopApp.Services.Impl
     {
         private object _lock = new object();
         private Queue<DownloadModel> StorageFiles = new Queue<DownloadModel>();
+        private List<DownloadModel> Downloads = new List<DownloadModel>();
         private int _currentDownland = 0;
         private int _queCountDownland = 0;
         private Task? _dowlandTask;
@@ -34,26 +35,43 @@ namespace FileBrowserDesktopApp.Services.Impl
         {
             int count = StorageFiles.Count;
             DownloadModel? file;
-            while (count > 0)
+            try
             {
-                lock (_lock)
+                while (count > 0)
                 {
-                    file = StorageFiles.Dequeue();
+                    lock (_lock)
+                    {
+                        file = StorageFiles.Dequeue();
+
+                    }
+                    Downloads.Add(file);
+                    await _fileBrowserService.DownloadFile(file, popup);
+                    lock (_lock)
+                    {
+                        count = StorageFiles.Count;
+                        _currentDownland++;
+
+                    }
+                    await popup.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
 
                 }
-                await _fileBrowserService.DownloadFile(file, popup);
-                lock (_lock)
-                {
-                    count = StorageFiles.Count;
-                    _currentDownland++;
 
-                }
-                await popup.UpdatePopUpMessage($"Download file {_currentDownland}/{_queCountDownland}");
-
+                await popup.UpdatePopUpMessage($"Total downloaded files {_currentDownland - 1}!");
+                await popup.ClosePopup();
+                Downloads.Clear();
             }
-
-            await popup.UpdatePopUpMessage($"Total downloaded files {_currentDownland - 1}!");
-            await popup.ClosePopup();
+            catch (OperationCanceledException ) {
+                foreach (var item in Downloads)
+                {
+                    var filePath = item.StorageFile.Path.LocalPath;
+                    if (System.IO.File.Exists(filePath))
+                    {
+                        System.IO.File.Delete(filePath); 
+                    }
+        
+                }
+                Downloads.Clear();
+            }
         }
         public async Task<bool> SaveFileDialog(Visual sender, Item item)
         {

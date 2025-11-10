@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -239,7 +240,7 @@ namespace FileBrowserDesktopApp.Services.Impl
 
                 while ((bytesRead = await contentStream.ReadAsync(buffer, 0, BufferSize)) > 0)
                 {
-
+                    popup.cancelationToken.ThrowIfCancellationRequested();
                     await fileStream.WriteAsync(buffer, 0, bytesRead);
                     totalBytesRead += bytesRead;
                     double progres = (double)totalBytesRead / downloadModel.Item.Size * 100;
@@ -271,7 +272,7 @@ namespace FileBrowserDesktopApp.Services.Impl
         #region Upload
         public async Task<bool> OnUploadFileTask(string path, string destinationPath, PopupNotyfication popup)
         {
-            Console.WriteLine($"Uploading file {path} to {destinationPath}");
+
             int chunkSize = 5 * 1024 * 1024;
             var name = System.IO.Path.GetFileName(path);
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
@@ -298,8 +299,6 @@ namespace FileBrowserDesktopApp.Services.Impl
                 return false;
 
 
-            Console.WriteLine($"File name: {settings.ServerUrl + _resources + "/" + destinationPath + "/" + name}");
-
 
             var baseUrl = settings.ServerUrl;
             var fileName = destinationPath + "/" + name;
@@ -316,7 +315,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var fileInfo = new FileInfo(path);
                 var fileSize = fileInfo.Length;
                 var meta = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
-                Console.WriteLine($"Uploading file {baseUrl.TrimEnd('/')}/api/tus/{fileName}");
+              
                 var createReq = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/api/tus{fileName}");
                 createReq.Headers.Add("Tus-Resumable", "1.0.0");
                 createReq.Headers.Add("Upload-Length", fileSize.ToString());
@@ -326,8 +325,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var createResp = await http.SendAsync(createReq);
                 if (!createResp.IsSuccessStatusCode)
                 {
-                    //Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
-                    // var error = await createResp.Content.ReadAsStringAsync();
+
                     throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} ");
 
                 }
@@ -362,6 +360,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var buffer = new byte[chunkSize];
                 while (offset < fileSize)
                 {
+                    popup.cancelationToken.ThrowIfCancellationRequested();
                     var toRead = (int)Math.Min(chunkSize, fileSize - offset);
                     var read = await fs.ReadAsync(buffer, 0, toRead);
                     if (read == 0) break;
@@ -378,7 +377,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     var patchResp = await http.SendAsync(patchReq);
                     if (!patchResp.IsSuccessStatusCode)
                     {
-                        Console.WriteLine($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase}");
+                        
                         var error = await patchResp.Content.ReadAsStringAsync();
                         throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
                     }
@@ -394,13 +393,12 @@ namespace FileBrowserDesktopApp.Services.Impl
                     {
                         offset += read;
                     }
-                    // to upodate progress bar or log
-                    Console.WriteLine($"Uploaded up to offset {offset}/{fileSize}");
+
                     double progres = (double)offset / fileSize * 100;
                     await popup.UpdateProgrsBar(progres);
                 }
                 await popup.UpdateProgrsBar(100.0f);
-                Console.WriteLine("Upload finished (or reached reported Upload-Length).");
+
 
 
             }
@@ -410,7 +408,7 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         public async Task<bool> OnUploadFileTask(string path, string destinationPath)
         {
-            Console.WriteLine($"Uploading file {path} to {destinationPath}");
+     
             int chunkSize = 5 * 1024 * 1024;
             var name = System.IO.Path.GetFileName(path);
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
@@ -437,7 +435,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 return false;
 
 
-            Console.WriteLine($"File name: {settings.ServerUrl + _resources + "/" + destinationPath + "/" + name}");
+     
 
 
             var baseUrl = settings.ServerUrl;
@@ -455,7 +453,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var fileInfo = new FileInfo(path);
                 var fileSize = fileInfo.Length;
                 var meta = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
-                Console.WriteLine($"Uploading file {baseUrl.TrimEnd('/')}/api/tus/{fileName}");
+
                 var createReq = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/api/tus{fileName}");
                 createReq.Headers.Add("Tus-Resumable", "1.0.0");
                 createReq.Headers.Add("Upload-Length", fileSize.ToString());
@@ -518,7 +516,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     var patchResp = await http.SendAsync(patchReq);
                     if (!patchResp.IsSuccessStatusCode)
                     {
-                        Console.WriteLine($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase}");
+                      
                         var error = await patchResp.Content.ReadAsStringAsync();
                         throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
                     }
@@ -535,12 +533,12 @@ namespace FileBrowserDesktopApp.Services.Impl
                         offset += read;
                     }
                     // to upodate progress bar or log
-                    Console.WriteLine($"Uploaded up to offset {offset}/{fileSize}");
+        
                     double progres = (double)offset / fileSize * 100;
 
                 }
 
-                Console.WriteLine("Upload finished (or reached reported Upload-Length).");
+
 
 
             }
@@ -636,6 +634,48 @@ namespace FileBrowserDesktopApp.Services.Impl
                 else
                 {
                     throw new Exception("Faild to delete item" + response.ReasonPhrase);
+                }
+            }
+
+        }
+
+        public async Task<bool> DeleteFile(string path)
+        {
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            using (var http = new HttpClient())
+            {
+                var request = new HttpRequestMessage(HttpMethod.Delete, settings.ServerUrl + _resources + path);
+                request.Headers.Add("User-Agent", _userAgent);
+                request.Headers.Add("X-Auth", _token);
+
+                foreach (var items in settings.AdditionalHeaders)
+                {
+                    request.Headers.Add(items.Key, items.Value);
+                }
+                var response = await http.SendAsync(request);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
                 }
             }
 

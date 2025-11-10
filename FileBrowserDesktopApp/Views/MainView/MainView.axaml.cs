@@ -39,7 +39,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         {
             tools.Path = path;
         }
-        Console.WriteLine($"Refreshing data for path: {path}");
+
         var items = await _fileBrowserService.GetResources(_securityService.CurrentSetings!, path);
         Items.Clear();
         if (items != null)

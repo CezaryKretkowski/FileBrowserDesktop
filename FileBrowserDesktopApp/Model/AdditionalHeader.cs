@@ -10,6 +10,9 @@ namespace FileBrowserDesktopApp.Model
     {
         public Guid Id { get; set; } = Guid.NewGuid();
         public string Key { get; set; } = string.Empty;
-        public string Value { get; set; } = string.Empty;
+        private string _value= string.Empty;
+        public string Value { get{ return _value; } set=>_value = value; }
+        public string ListValue { get { return IsSave ? "**********" : _value; } set => _value = value; }
+        public bool IsSave { get; set; }
     }
 }

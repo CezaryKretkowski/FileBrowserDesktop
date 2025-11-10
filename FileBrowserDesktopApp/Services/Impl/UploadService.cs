@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace FileBrowserDesktopApp.Services.Impl
@@ -22,6 +23,7 @@ namespace FileBrowserDesktopApp.Services.Impl
         private Task? _UploadTask;
         private readonly IServiceProvider _serviceProvider;
         private readonly IFileBrowserService _fileBrowserService;
+        private List<UploadModel> _uploadedFiles = new List<UploadModel>();
 
         public bool IsTaskCompleted => _UploadTask == null?true:_UploadTask.IsCompleted;
 
@@ -89,7 +91,7 @@ namespace FileBrowserDesktopApp.Services.Impl
 
             foreach (var file in fileStructure)
             {
-
+                popup.cancelationToken.ThrowIfCancellationRequested();
                 currentProgres += progresStep;
                 var destPath = destinationPath + "/" + file.Value;
                 await _fileBrowserService.OnUploadFileTask(file.Key, destPath);
@@ -105,7 +107,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             int count = UploadFiles.Count;
             UploadModel? file;
             var mainview= _serviceProvider.GetRequiredService<MainView>();
-
+            
             try
             {
                 while (count > 0)
@@ -114,7 +116,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     {
                         file = UploadFiles.Dequeue();
                     }
-
+                    _uploadedFiles.Add(file);
 
                     var isDir = System.IO.File.GetAttributes(file.SourcePath).HasFlag(FileAttributes.Directory);
 
@@ -124,7 +126,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     }
                     else
                     {
-                        await UploadFolder(file.SourcePath, file.DestinationPath,popup);
+                        await UploadFolder(file.SourcePath, file.DestinationPath, popup);
                     }
                     lock (_lock)
                     {
@@ -136,16 +138,29 @@ namespace FileBrowserDesktopApp.Services.Impl
                 await mainview.TryRefreash();
                 await popup.UpdatePopUpMessage($"Total uploaded files {_currentUpload - 1}!");
                 await popup.ClosePopup();
-                
+                _uploadedFiles.Clear();
 
+            }
+            catch (OperationCanceledException cancel) {
+
+     
+                foreach (var item in _uploadedFiles)
+                {
+                    string safePath = Path.TrimEndingDirectorySeparator(item.SourcePath);
+                    var name = Path.GetFileName(safePath);
+     
+                    await _fileBrowserService.DeleteFile(item.DestinationPath+"/"+name);
+                }
+                _uploadedFiles.Clear();
             }
             catch (Exception ex)
             {
+
                 _currentUpload = 0;
                 _queCountUpload = 0;
                 UploadFiles.Clear();
                 await popup.ClosePopup();
-        
+
                 throw new Exception(ex.Message);
             }
             return true;
@@ -165,11 +180,19 @@ namespace FileBrowserDesktopApp.Services.Impl
             }
             if (!popup.IsOpen)
             {
+
+
                 await popup.ShowPopup();
                 _currentUpload = 1;
                 _queCountUpload = 0;
                 _UploadTask = Task.Run(() => OnUploadFile(popup)).ContinueWith(async (t) => {
-                    
+
+                    if (t.IsCanceled)
+                    {
+ 
+                        return;
+                    }
+
                     if (t.Exception != null) {
                         Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
                         {

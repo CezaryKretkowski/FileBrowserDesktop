@@ -24,6 +24,7 @@ namespace FileBrowserDesktopApp.Services
         Task<bool> IsFolderExist(string path);
         Task<bool> RenameFile(Item item, string destinationPath, bool overwrite=false);
         Task<bool> DeleteFile(Item item);
+        Task<bool> DeleteFile(string path);
 
     }
 }

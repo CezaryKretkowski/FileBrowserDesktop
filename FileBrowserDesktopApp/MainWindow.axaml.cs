@@ -198,7 +198,7 @@ namespace FileBrowserDesktopApp
 
         private async void TreeViewItem_Expanded(object? sender, RoutedEventArgs e)
         {
-           // Console.WriteLine("OnExpand"+e.Source);
+
             if (e.Source is TreeViewItem treeViewItem && treeViewItem.DataContext is MenuNode node)
             {
                 var nodes = await _fileBrowserService.GetMenuNodes(_securityService.CurrentSetings!,node.Path);
@@ -212,8 +212,6 @@ namespace FileBrowserDesktopApp
                     }
                     node.IsLoaded = true;
                 }
-
-                //OnPropertyChanged(nameof(Nodes));
             }
         }
 

@@ -47,7 +47,6 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
         {
            
             await _uploadService.UploadFileDilog(this, _path);
-            Console.WriteLine("Upload completed.");
           
 
         }

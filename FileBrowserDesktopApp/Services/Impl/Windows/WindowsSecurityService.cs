@@ -49,6 +49,7 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
             if(settings == null)
                 throw new Exception("Failed to deserialize settings.");
 
+
             _currentSettings = settings;
             return settings;
         }
@@ -62,6 +63,7 @@ namespace FileBrowserDesktopApp.Services.Impl.Windows
                 settings.Password = string.Empty;
             }
             var jsonString = JsonSerializer.Serialize(settings);
+
             
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 throw new PlatformNotSupportedException("WindowsSecurityService is only supported on Windows.");

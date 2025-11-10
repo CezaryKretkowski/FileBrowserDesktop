@@ -35,6 +35,7 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
         set
         {
             _settings = value;
+            AdditionalHeaders = new ObservableCollection<AdditionalHeader>(_settings.AdditionalHeaders);
             OnPropertyChanged(nameof(ServerUrl));
             OnPropertyChanged(nameof(UserName));
             OnPropertyChanged(nameof(Password));
@@ -81,9 +82,14 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
         var isValid = await Validate();
         if (!isValid)
             return false;
-        _settings.AdditionalHeaders = new List<AdditionalHeader>(AdditionalHeaders);
+        foreach (var header in AdditionalHeaders)
+        {
+            header.IsSave = true;
+        }
+        _settings.AdditionalHeaders = AdditionalHeaders.ToList();
         _securityService.SaveSettings(_settings);
-        
+        AdditionalHeaders = new ObservableCollection<AdditionalHeader>(_settings.AdditionalHeaders);
+        OnPropertyChanged(nameof(AdditionalHeaders));
         return true;
 
     }
@@ -141,6 +147,15 @@ public partial class SettingsView : UserControl, IView, INotifyPropertyChanged
     protected void OnPropertyChanged(string propertyName)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
+  
 
-    #endregion
+
+    #endregion  
+    private void HeadersDataGrid_BeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
+    {
+        if (e.Row.DataContext is AdditionalHeader header && header.IsSave == true) {
+            header.Value = "**********";
+            header.IsSave = false;
+        }
+    }
 }

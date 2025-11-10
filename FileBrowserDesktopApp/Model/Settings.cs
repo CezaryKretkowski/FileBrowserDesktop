@@ -11,7 +11,7 @@ namespace FileBrowserDesktopApp.Model
         public string ServerUrl { get; set; } = string.Empty;
         public string UserName { get; set; } = "admin";
         public string Password { get; set; } = "";
-        public bool RememberMe { get; set; } = false;
+        public bool RememberMe { get; set; } = true;
         public List<AdditionalHeader> AdditionalHeaders { get; set; } = new List<AdditionalHeader>();
 
     }
