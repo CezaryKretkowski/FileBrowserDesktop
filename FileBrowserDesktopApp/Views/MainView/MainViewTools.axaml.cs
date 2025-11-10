@@ -67,12 +67,19 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
                 return;
             }
             var name = dilog.Value.Text;
+            if (name.Contains(" "))
+            {
+                x.PreventClose = true;
+                await _dialogService.ShowMessageBox("Folder name cannot have spaces!", Model.InformationType.Error);
+                return;
+            }
+
             if (MainView.Items.Any(x => x.Name == name)) {
                 x.PreventClose = true;
                 await _dialogService.ShowMessageBox($"Folder called: {name} already exist!", Model.InformationType.Error);
                 return;
             }
-
+            x.PreventClose = false;
             try
             {
                 
