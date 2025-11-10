@@ -32,7 +32,7 @@
 					<ColumnDefinition Width="*"/>
 				</Grid.ColumnDefinitions>
 				<Border Grid.Column="0" Margin="0">
-					<StackPanel Background="{DynamicResource PrimaryBackground}">
+					<Grid Background="{DynamicResource PrimaryBackground}">
 						<TreeView
 						x:Name="TreeView"
 						ItemsSource="{Binding Nodes}"
@@ -55,7 +55,7 @@
 
 							</TreeView.ItemTemplate>
 						</TreeView>
-					</StackPanel>
+					</Grid>
 				</Border>
 
 

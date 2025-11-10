@@ -85,6 +85,7 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
             }
 
         });
+        await MainView.RefreashData(_path);
     }
 
     #region INotifyPropertyChanged Implementation
