@@ -201,5 +201,17 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         if (SelectedItem == null)
             return;
         var delete = await _dialogManager.ShowYesOrNoMessageBox("Are you sure you want to delete the selected item?");
+
+        if (delete)
+        {
+            try { 
+            
+                await _fileBrowserService.DeleteFile(SelectedItem);
+                await RefreashData(CurrentPath);
+            } catch (Exception ex) {
+                await _dialogManager.ShowMessageBox(ex.Message, InformationType.Error);
+            }
+        
+        }
     }
 }

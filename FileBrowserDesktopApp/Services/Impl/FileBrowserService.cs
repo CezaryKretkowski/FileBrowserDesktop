@@ -38,21 +38,21 @@ namespace FileBrowserDesktopApp.Services.Impl
         {
             _serviceProvider = serviceProvider;
         }
-      
+
         public async Task<List<MenuNode>> GetMenuNodes(Settings settings, string path)
         {
             var stopwach = new Stopwatch();
             stopwach.Start();
-            var resources = await GetResources(settings,path);
+            var resources = await GetResources(settings, path);
             var list = new List<MenuNode>();
             if (resources == null)
             {
                 return list;
             }
-            
+
             foreach (var item in resources.Items.Where(x => x.IsDir == true))
             {
-                var res = await GetResources(settings,"/"+ item.Path+"/");
+                var res = await GetResources(settings, "/" + item.Path + "/");
                 var node = new MenuNode(item.Name, new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/folder.png"))));
                 node.Path = item.Path;
                 if (res?.NumDirs > 0)
@@ -160,15 +160,15 @@ namespace FileBrowserDesktopApp.Services.Impl
             {
                 await Login(settings);
             }
-            
-            if(!path.EndsWith("/"))
+
+            if (!path.EndsWith("/"))
             {
                 path += "/";
             }
             using (var http = new HttpClient())
             {
 
-                var request = new HttpRequestMessage(HttpMethod.Post, settings.ServerUrl + _resources + path+folderName+"/");
+                var request = new HttpRequestMessage(HttpMethod.Post, settings.ServerUrl + _resources + path + folderName + "/");
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
 
@@ -179,14 +179,15 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var response = await http.SendAsync(request);
                 if (!response.IsSuccessStatusCode)
                 {
-                    
+
                     throw new Exception($"Error creating folder: {(int)response.StatusCode} {response.RequestMessage}");
                 }
-                else { 
+                else
+                {
                     return true;
 
-                }    
-               
+                }
+
             }
         }
 
@@ -256,7 +257,7 @@ namespace FileBrowserDesktopApp.Services.Impl
         public async Task<bool> IsFolderExist(string path)
         {
             var isExist = await GetResources(_serviceProvider.GetRequiredService<ISecurityService>().CurrentSetings!, path);
-            if(isExist == null)
+            if (isExist == null)
                 return false;
 
             if (!isExist.IsDir)
@@ -289,10 +290,10 @@ namespace FileBrowserDesktopApp.Services.Impl
                 await Login(settings);
             }
             StreamContent? streamContent = null;
- 
+
             var fileStream = System.IO.File.OpenRead(path);
             streamContent = new StreamContent(fileStream);
-            
+
             if (streamContent == null)
                 return false;
 
@@ -326,7 +327,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 if (!createResp.IsSuccessStatusCode)
                 {
                     //Console.WriteLine($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase}");
-                   // var error = await createResp.Content.ReadAsStringAsync();
+                    // var error = await createResp.Content.ReadAsStringAsync();
                     throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} ");
 
                 }
@@ -464,9 +465,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var createResp = await http.SendAsync(createReq);
                 if (!createResp.IsSuccessStatusCode)
                 {
-                    
+
                     var error = await createResp.Content.ReadAsStringAsync();
-                    
+
                     throw new Exception($"Create failed: {(int)createResp.StatusCode} {createResp.ReasonPhrase} {error}");
 
                 }
@@ -536,9 +537,9 @@ namespace FileBrowserDesktopApp.Services.Impl
                     // to upodate progress bar or log
                     Console.WriteLine($"Uploaded up to offset {offset}/{fileSize}");
                     double progres = (double)offset / fileSize * 100;
-                   
+
                 }
-                
+
                 Console.WriteLine("Upload finished (or reached reported Upload-Length).");
 
 
@@ -546,7 +547,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             return true;
         }
         #endregion
-        public async Task<bool> RenameFile(Item item,string destinationPath, bool overwrite = false)
+        public async Task<bool> RenameFile(Item item, string destinationPath, bool overwrite = false)
         {
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
 
@@ -566,10 +567,10 @@ namespace FileBrowserDesktopApp.Services.Impl
             }
             using (var http = new HttpClient())
             {
-                var path = !item.Path.StartsWith("/")?"/"+item.Path:item.Path;
+                var path = !item.Path.StartsWith("/") ? "/" + item.Path : item.Path;
                 string encodedDst = Uri.EscapeDataString(destinationPath);
-                var url = settings.ServerUrl+_resources+path+$"?action=rename&destination={destinationPath}&override={overwrite.ToString().ToLower()}";
-                var request = new HttpRequestMessage(HttpMethod.Patch,url);
+                var url = settings.ServerUrl + _resources + path + $"?action=rename&destination={destinationPath}&override={overwrite.ToString().ToLower()}";
+                var request = new HttpRequestMessage(HttpMethod.Patch, url);
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
 
@@ -584,7 +585,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     return true;
                 }
 
-                
+
                 if (resp.StatusCode == HttpStatusCode.Conflict)
                 {
                     throw new Exception("Name conflict");
@@ -597,5 +598,48 @@ namespace FileBrowserDesktopApp.Services.Impl
             return true;
         }
 
+        public async Task<bool> DeleteFile(Item item)
+        {
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            using (var http = new HttpClient())
+            {
+                var path = item.Path.StartsWith("/") ? item.Path : "/" + item.Path;
+                var request = new HttpRequestMessage(HttpMethod.Delete, settings.ServerUrl + _resources + item.Path);
+                request.Headers.Add("User-Agent", _userAgent);
+                request.Headers.Add("X-Auth", _token);
+
+                foreach (var items in settings.AdditionalHeaders)
+                {
+                    request.Headers.Add(items.Key, items.Value);
+                }
+                var response = await http.SendAsync(request);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    return true;
+                }
+                else
+                {
+                    throw new Exception("Faild to delete item" + response.ReasonPhrase);
+                }
+            }
+
+
+        }
     }
 }
