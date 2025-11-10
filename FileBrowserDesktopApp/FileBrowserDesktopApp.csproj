@@ -24,7 +24,19 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
+	<PropertyGroup>
+		<PublishSingleFile>true</PublishSingleFile>
+		<SelfContained>true</SelfContained>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<ApplicationIcon>Assets\Icons\icon.ico</ApplicationIcon>
+		<AssemblyOriginatorKeyFile>Assets\Icons\icon.ico</AssemblyOriginatorKeyFile>
+	</PropertyGroup>
+
+	<ItemGroup>
     <Compile Update="Views\SecondView\SecondView.axaml.cs">
       <DependentUpon>SecondView.axaml</DependentUpon>
     </Compile>
