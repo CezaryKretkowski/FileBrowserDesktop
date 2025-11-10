@@ -1,8 +1,11 @@
-﻿using Avalonia.Media.Imaging;
+﻿using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FileBrowserDesktopApp.Model;
 using FileBrowserDesktopApp.Model.UIModel;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -10,6 +13,7 @@ using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -541,11 +545,57 @@ namespace FileBrowserDesktopApp.Services.Impl
             }
             return true;
         }
-
-
-
-
         #endregion
+        public async Task<bool> RenameFile(Item item,string destinationPath, bool overwrite = false)
+        {
+            var security = _serviceProvider.GetRequiredService<ISecurityService>();
+
+            if (security == null)
+                return false;
+
+            var settings = security.CurrentSetings;
+
+            if (settings == null)
+            {
+                return false;
+            }
+
+            if (!IsAutenticated())
+            {
+                await Login(settings);
+            }
+            using (var http = new HttpClient())
+            {
+                var path = !item.Path.StartsWith("/")?"/"+item.Path:item.Path;
+                string encodedDst = Uri.EscapeDataString(destinationPath);
+                var url = settings.ServerUrl+_resources+path+$"?action=rename&destination={destinationPath}&override={overwrite.ToString().ToLower()}";
+                var request = new HttpRequestMessage(HttpMethod.Patch,url);
+                request.Headers.Add("User-Agent", _userAgent);
+                request.Headers.Add("X-Auth", _token);
+
+                foreach (var items in settings.AdditionalHeaders)
+                {
+                    request.Headers.Add(items.Key, items.Value);
+                }
+
+                var resp = await http.SendAsync(request);
+                if (resp.IsSuccessStatusCode)
+                {
+                    return true;
+                }
+
+                
+                if (resp.StatusCode == HttpStatusCode.Conflict)
+                {
+                    throw new Exception("Name conflict");
+                }
+                else if (resp.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    throw new Exception("You dont have presmision to rename this file");
+                }
+            }
+            return true;
+        }
 
     }
 }

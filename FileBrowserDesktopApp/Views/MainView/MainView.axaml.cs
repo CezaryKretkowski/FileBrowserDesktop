@@ -181,8 +181,8 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
 
             try
             {
-
-               
+                var destPath = !CurrentPath.EndsWith("/") ? CurrentPath + "/" : CurrentPath;
+                await _fileBrowserService.RenameFile(SelectedItem, destPath + name);
             }
             catch (Exception ex)
             {
@@ -191,6 +191,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
             }
 
         });
+        await RefreashData(CurrentPath);
     }
 
    
