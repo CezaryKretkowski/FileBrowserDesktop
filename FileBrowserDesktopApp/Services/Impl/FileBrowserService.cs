@@ -77,6 +77,15 @@ namespace FileBrowserDesktopApp.Services.Impl
             }
             using (var http = new HttpClient())
             {
+                if (path != null && path.Contains(" "))
+                    path = path.Replace(" ", "%20");
+
+                if (path != null && !path.StartsWith("/"))
+                    path = "/" + path;
+
+
+
+                var reqpath = settings.ServerUrl + _resources + path;
                 var request = new HttpRequestMessage(HttpMethod.Get, settings.ServerUrl + _resources + path);
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
@@ -315,7 +324,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 var fileInfo = new FileInfo(path);
                 var fileSize = fileInfo.Length;
                 var meta = Convert.ToBase64String(Encoding.UTF8.GetBytes(fileName));
-              
+
                 var createReq = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl.TrimEnd('/')}/api/tus{fileName}");
                 createReq.Headers.Add("Tus-Resumable", "1.0.0");
                 createReq.Headers.Add("Upload-Length", fileSize.ToString());
@@ -377,7 +386,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     var patchResp = await http.SendAsync(patchReq);
                     if (!patchResp.IsSuccessStatusCode)
                     {
-                        
+
                         var error = await patchResp.Content.ReadAsStringAsync();
                         throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
                     }
@@ -408,7 +417,7 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         public async Task<bool> OnUploadFileTask(string path, string destinationPath)
         {
-     
+
             int chunkSize = 5 * 1024 * 1024;
             var name = System.IO.Path.GetFileName(path);
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
@@ -435,7 +444,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                 return false;
 
 
-     
+
 
 
             var baseUrl = settings.ServerUrl;
@@ -516,7 +525,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     var patchResp = await http.SendAsync(patchReq);
                     if (!patchResp.IsSuccessStatusCode)
                     {
-                      
+
                         var error = await patchResp.Content.ReadAsStringAsync();
                         throw new Exception($"PATCH failed at offset {offset}: {(int)patchResp.StatusCode} {patchResp.ReasonPhrase} {error}");
                     }
@@ -533,7 +542,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                         offset += read;
                     }
                     // to upodate progress bar or log
-        
+
                     double progres = (double)offset / fileSize * 100;
 
                 }
