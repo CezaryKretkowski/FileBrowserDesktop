@@ -69,6 +69,8 @@ namespace FileBrowserDesktopApp
                 new MenuNode("Settings",new Bitmap(AssetLoader.Open(new Uri("avares://FileBrowserDesktopApp/Assets/Icons/settings.png"))) ),
         }
             ;
+
+            ((MainView)_views["MainView"]).MainWindow = this;
             this.DataContext = this;
             TreeView.AddHandler(TreeViewItem.ExpandedEvent, TreeViewItem_Expanded);
 

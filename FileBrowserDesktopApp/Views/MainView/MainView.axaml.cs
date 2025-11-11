@@ -28,6 +28,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
     private readonly IDonwloadService _donwloadService;
     private readonly IDialogManager _dialogManager;
     private readonly IUploadService _uploadService;
+    public MainWindow MainWindow { get; set; }
 
     public Item? SelectedItem { get; set; }
     public bool IsBlock { get => DataGrid.IsEnabled; set { DataGrid.IsEnabled = !value; OnPropertyChanged(nameof(DataGrid)); } }
@@ -60,6 +61,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         _dialogManager = App.Services.GetRequiredService<IDialogManager>();
         _donwloadService = App.Services.GetRequiredService<IDonwloadService>();
         _uploadService = App.Services.GetRequiredService<IUploadService>();
+        //MainWindow = App.Services.GetRequiredService<MainWindow>();
         ((MainViewTools)_toolBar).MainView = this;
         DataContext = this;
         DockPanel.AddHandler(DragDrop.DragEnterEvent, OnDrageEnter);
@@ -93,11 +95,13 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
         }
     }
 
-    public async Task TryRefreash()
+    public async Task TryRefreash(bool refreashNode = false)
     {
         await Dispatcher.UIThread.InvokeAsync(async () =>
         {
             await RefreashData(CurrentPath);
+            if (refreashNode)
+                await MainWindow.RefreshNodes();
         });
     }
 
@@ -162,6 +166,7 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
     {
         if (SelectedItem == null)
             return;
+        var isDir = SelectedItem.IsDir;
         var dilog = new StringValueDialog();
         dilog.Value.Text = SelectedItem.Name;
         var refreash = await _dialogManager.ShowDialog(dilog, "Rename", async (x) =>
@@ -193,25 +198,36 @@ public partial class MainView : UserControl, IView, INotifyPropertyChanged
 
                        });
         if (refreash)
+        {
             await RefreashData(CurrentPath);
+            if (isDir)
+                await MainWindow.RefreshNodes();
+        }
     }
 
     private async void Delete_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (SelectedItem == null)
             return;
+        var isDir = SelectedItem.IsDir;
         var delete = await _dialogManager.ShowYesOrNoMessageBox("Are you sure you want to delete the selected item?");
 
         if (delete)
         {
-            try { 
-            
+            try
+            {
                 await _fileBrowserService.DeleteFile(SelectedItem);
                 await RefreashData(CurrentPath);
-            } catch (Exception ex) {
+                if (isDir)
+                {
+                    await MainWindow.RefreshNodes();
+                }
+            }
+            catch (Exception ex)
+            {
                 await _dialogManager.ShowMessageBox(ex.Message, InformationType.Error);
             }
-        
+
         }
     }
 }

@@ -107,7 +107,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             int count = UploadFiles.Count;
             UploadModel? file;
             var mainview= _serviceProvider.GetRequiredService<MainView>();
-            
+            bool isDir = false;
             try
             {
                 while (count > 0)
@@ -118,7 +118,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     }
                     _uploadedFiles.Add(file);
 
-                    var isDir = System.IO.File.GetAttributes(file.SourcePath).HasFlag(FileAttributes.Directory);
+                    isDir = System.IO.File.GetAttributes(file.SourcePath).HasFlag(FileAttributes.Directory);
 
                     if (!isDir)
                     {
@@ -135,13 +135,13 @@ namespace FileBrowserDesktopApp.Services.Impl
                     }
                     popup.UpdatePopUpMessage($"Upload file {_currentUpload}/{_queCountUpload}").Wait();
                 }
-                await mainview.TryRefreash();
+                await mainview.TryRefreash(isDir);
                 await popup.UpdatePopUpMessage($"Total uploaded files {_currentUpload - 1}!");
                 await popup.ClosePopup();
                 _uploadedFiles.Clear();
 
             }
-            catch (OperationCanceledException cancel) {
+            catch (OperationCanceledException) {
 
      
                 foreach (var item in _uploadedFiles)

@@ -60,7 +60,7 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
     private async void CreatFolder_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         var dilog = new StringValueDialog();
-        await _dialogService.ShowDialog(dilog, "Create folder", async (x) => {
+        var refresh = await _dialogService.ShowDialog(dilog, "Create folder", async (x) => {
             if (string.IsNullOrEmpty(dilog.Value.Text)) {
                 x.PreventClose = true;
                 await _dialogService.ShowMessageBox("Folder name canot be null!", Model.InformationType.Error);
@@ -91,7 +91,11 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
             }
 
         });
-        await MainView.RefreashData(_path);
+        if (refresh)
+        {
+            await MainView.RefreashData(_path);
+            await MainView.MainWindow.RefreshNodes();
+        }
     }
 
     #region INotifyPropertyChanged Implementation
