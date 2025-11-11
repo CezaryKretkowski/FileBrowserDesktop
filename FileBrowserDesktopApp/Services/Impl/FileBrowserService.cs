@@ -637,7 +637,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     path = path.Replace(" ", "%20");
 
 
-                var request = new HttpRequestMessage(HttpMethod.Delete, settings.ServerUrl + _resources + item.Path);
+                var request = new HttpRequestMessage(HttpMethod.Delete, settings.ServerUrl + _resources + path);
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
 
