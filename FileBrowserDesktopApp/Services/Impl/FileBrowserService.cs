@@ -42,8 +42,9 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         public async Task<List<MenuNode>> GetMenuNodes(Settings settings, string path)
         {
-            var stopwach = new Stopwatch();
-            stopwach.Start();
+            if (path != null && path.Contains(" "))
+                path = path.Replace(" ", "%20");
+
             var resources = await GetResources(settings, path);
             var list = new List<MenuNode>();
             if (resources == null)
@@ -60,7 +61,7 @@ namespace FileBrowserDesktopApp.Services.Impl
                     node.AddDummy();
                 list.Add(node);
             }
-            stopwach.Stop();
+
 
             return list;
         }
@@ -266,6 +267,8 @@ namespace FileBrowserDesktopApp.Services.Impl
 
         public async Task<bool> IsFolderExist(string path)
         {
+            if (path != null && path.Contains(" "))
+                path = path.Replace(" ", "%20");
             var isExist = await GetResources(_serviceProvider.GetRequiredService<ISecurityService>().CurrentSetings!, path);
             if (isExist == null)
                 return false;
@@ -561,6 +564,7 @@ namespace FileBrowserDesktopApp.Services.Impl
             if (security == null)
                 return false;
 
+
             var settings = security.CurrentSetings;
 
             if (settings == null)
@@ -609,6 +613,8 @@ namespace FileBrowserDesktopApp.Services.Impl
         {
             var security = _serviceProvider.GetRequiredService<ISecurityService>();
 
+
+
             if (security == null)
                 return false;
 
@@ -626,6 +632,11 @@ namespace FileBrowserDesktopApp.Services.Impl
             using (var http = new HttpClient())
             {
                 var path = item.Path.StartsWith("/") ? item.Path : "/" + item.Path;
+
+                if (path != null && path.Contains(" "))
+                    path = path.Replace(" ", "%20");
+
+
                 var request = new HttpRequestMessage(HttpMethod.Delete, settings.ServerUrl + _resources + item.Path);
                 request.Headers.Add("User-Agent", _userAgent);
                 request.Headers.Add("X-Auth", _token);
@@ -654,6 +665,10 @@ namespace FileBrowserDesktopApp.Services.Impl
 
             if (security == null)
                 return false;
+
+            if (path != null && path.Contains(" "))
+                path = path.Replace(" ", "%20");
+
 
             var settings = security.CurrentSetings;
 

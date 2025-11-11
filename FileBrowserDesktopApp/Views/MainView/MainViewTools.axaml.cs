@@ -25,7 +25,7 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
         get
         {
 
-            return "Home > " + _path.Replace("/", " > ");
+            return "Home" + _path.Replace("/", " > ");
         }
         set { _path = value; OnPropertyChanged(nameof(Path)); }
     }
@@ -67,12 +67,12 @@ public partial class MainViewTools : UserControl, INotifyPropertyChanged
                 return;
             }
             var name = dilog.Value.Text;
-            if (name.Contains(" "))
-            {
-                x.PreventClose = true;
-                await _dialogService.ShowMessageBox("Folder name cannot have spaces!", Model.InformationType.Error);
-                return;
-            }
+            //if (name.Contains(" "))
+            //{
+            //    x.PreventClose = true;
+            //    await _dialogService.ShowMessageBox("Folder name cannot have spaces!", Model.InformationType.Error);
+            //    return;
+            //}
 
             if (MainView.Items.Any(x => x.Name == name)) {
                 x.PreventClose = true;
